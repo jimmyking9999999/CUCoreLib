@@ -3,6 +3,7 @@ title: "Settings API"
 label: "Settings API"
 crumb: "Misc / API"
 lead: "Register native settings rows in the vanilla options menu with CUCoreLib!"
+description: "Add settings and keybinds to the Casualties: Unknown options menu with CUCoreLib: row types, custom tabs, BepInEx config sync, and per-world settings."
 ---
 ## Adding a setting
 
@@ -186,7 +187,7 @@ WorldSettingsRegistry.Register(WorldSettingDefinition.Float(
 - IDs must contain a namespace dot (`mymod.something`) and be unique.
 - `min` must not be above `max`.
 - Dropdowns need at least one choice, unique choice keys, and a default index that exists.
-- Put mod option labels and descriptions in the [language file](/docs/locale/). Older overloads that take literal text are deprecated and still supported.
+- Put mod option labels and descriptions in the [language file](/docs/locale/).
 
 {/* Code shown in the side panel */}
 

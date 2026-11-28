@@ -9,6 +9,9 @@ const docs = defineCollection({
     label: z.string(),
     crumb: z.string(),
     lead: z.string(),
+    // Search-engine meta description
+    // Hidden from the user
+    description: z.string().optional(),
     // Soon!
     draft: z.boolean().optional(),
     codeGenerator: z.enum(["item", "recipe"]).optional(),

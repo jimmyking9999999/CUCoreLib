@@ -1150,15 +1150,18 @@ namespace CUCoreLib.Registries
             var maxXExclusive = Mathf.Min(structure.Width, worldWidth - startX);
             var maxYExclusive = Mathf.Min(structure.Height, worldHeight - startY);
 
-            for (var x = minX; x < maxXExclusive; x++)
+            using (var blocks = TileRegistry.BeginBatch(world))
             {
-                var globalX = startX + x;
-                for (var y = minY; y < maxYExclusive; y++)
+                for (var x = minX; x < maxXExclusive; x++)
                 {
-                    var blockId = structure.BlockIDs[x, y];
-                    if (blockId == -1) continue;
+                    var globalX = startX + x;
+                    for (var y = minY; y < maxYExclusive; y++)
+                    {
+                        var blockId = structure.BlockIDs[x, y];
+                        if (blockId == -1) continue;
 
-                    world.SetBlock(new Vector2Int(globalX, startY + y), (ushort)blockId);
+                        blocks.Set(new Vector2Int(globalX, startY + y), (ushort)blockId);
+                    }
                 }
             }
 

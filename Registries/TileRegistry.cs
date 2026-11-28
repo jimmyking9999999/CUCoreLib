@@ -572,6 +572,63 @@ namespace CUCoreLib.Registries
             return TryGetIndex(id, out var tileIndex) && SetBlockNoUpdate(world, position, tileIndex);
         }
 
+        
+        public static BlockBatch BeginBatch(WorldGeneration world)
+        {
+            return new BlockBatch(world);
+        }
+
+        public sealed class BlockBatch : IDisposable
+        {
+            private readonly WorldGeneration world;
+            private readonly HashSet<Vector2Int> dirtyChunks = new HashSet<Vector2Int>();
+            private bool injected;
+
+            internal BlockBatch(WorldGeneration world)
+            {
+                this.world = world;
+            }
+
+            public void Set(Vector2Int position, ushort tileIndex)
+            {
+                if (world == null) return;
+                tileIndex = ResolveLegacyIndex(tileIndex);
+                if (!injected && RegisteredDefinitions.ContainsKey(tileIndex))
+                {
+                    InjectRegisteredTiles(world);
+                    injected = true;
+                }
+
+                if (position.x < 0 || position.y < 0 || position.x >= world.width - 1 || position.y >= world.height - 1)
+                {
+                    world.SetBlock(position, tileIndex);
+                    return;
+                }
+
+                world.SetBlockNoUpdate(position, tileIndex);
+                dirtyChunks.Add(new Vector2Int(position.x / WorldGeneration.CHUNKSIZE, position.y / WorldGeneration.CHUNKSIZE));
+            }
+
+            public bool Set(Vector2Int position, string id)
+            {
+                if (!TryGetIndex(id, out var tileIndex)) return false;
+                Set(position, tileIndex);
+                return true;
+            }
+
+            public void Flush()
+            {
+                if (world == null) return;
+                foreach (var chunk in dirtyChunks) world.UpdateChunk(chunk);
+                dirtyChunks.Clear();
+            }
+
+            public void Dispose()
+            {
+                Flush();
+            }
+        }
+
         private static void RemoveRegistration(ushort tileIndex)
         {
             if (!RegisteredDefinitions.TryGetValue(tileIndex, out var definition)) return;

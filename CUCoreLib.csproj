@@ -89,7 +89,7 @@
         <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
         <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
         <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
-        <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.2" />
         <Reference Include="Assembly-CSharp" Publicize="true">
             <HintPath>$(AssemblyCSharpPath)</HintPath>
             <Private>False</Private>
@@ -233,6 +233,7 @@
         <Compile Include="Helpers\ExtensionData.cs"/>
         <Compile Include="Helpers\SpawnIdHelpers.cs"/>
         <Compile Include="Helpers\NetworkSnapshotSerialization.cs"/>
+        <Compile Include="Helpers\DelegateEffectLifter.cs"/>
         <Compile Include="Helpers\StatusExtensions.cs"/>
         <Compile Include="Helpers\LocaleLoader.cs"/>
         <Compile Include="Helpers\LaunchOverrideManager.cs"/>

@@ -22,6 +22,11 @@ namespace CUCoreLib.Registries
         internal static Dictionary<string, CustomItemInfo> RegisteredItems =
             new Dictionary<string, CustomItemInfo>(StringComparer.OrdinalIgnoreCase);
 
+        // Items that exist here only because a network snapshot registered them (no local mod registration).
+        // Said callbacks are leftovers from that snapshot and must not count as `local` on the next one
+        // T'was funny though
+        private static readonly HashSet<string> SnapshotOnlyIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         private static Sprite missingItemIcon;
 
         private static readonly Dictionary<string, List<Action<ItemInfo>>> VanillaItemEdits =
@@ -171,6 +176,7 @@ namespace CUCoreLib.Registries
             if (info == null) info = new CustomItemInfo();
 
             id = id.Trim();
+            SnapshotOnlyIds.Remove(id);
             info.ID = id;
             if (info.FractionalSpawnFrequency.HasValue)
                 info.FractionalSpawnFrequency = DropPoolRegistry.ValidateSpawnFrequency(id, info.FractionalSpawnFrequency.Value);
@@ -415,6 +421,9 @@ namespace CUCoreLib.Registries
 
                     if (info.Gun != null) item["gun"] = CaptureGunProperties(info.Gun);
 
+                    var useEffects = DelegateEffectLifter.TryLift(info.useAction);
+                    if (useEffects != null) item["useEffects"] = useEffects;
+
                     if (info.qualities != null)
                         item["qualities"] = NetworkSnapshotSerialization.WriteCraftingQualities(info.qualities);
 
@@ -442,6 +451,8 @@ namespace CUCoreLib.Registries
                 {
                     // Snapshots carry data, not executable callbacks or local audio clips.
                     RegisteredItems.TryGetValue(id, out var localInfo);
+                    var hasLocal = localInfo != null && !SnapshotOnlyIds.Contains(id);
+                    if (!hasLocal) localInfo = null;
                     var localGun = localInfo?.Gun;
 
                     var info = new CustomItemInfo
@@ -592,11 +603,15 @@ namespace CUCoreLib.Registries
                 if (obj["spawnComponents"] is JArray)
                     WarnIgnoredNetworkSpawnComponents();
 
+                // No mod, client
+                if (info.useAction == null && obj["useEffects"] is JArray useEffects)
+                    info.useAction = DelegateEffectLifter.BuildItemAction(useEffects);
+
                 // Recreate registry entries from the net request
                     Register(id, info);
+                    if (!hasLocal) SnapshotOnlyIds.Add(id);
 
-                    // Prevent streamed items from causing NREs if the mod is not installed.
-                    // TODO: Update item useaction/uselimbaction streaming for basic functionality
+                    // Prevent streamed items from causing NREs if the mod is not installed (or if ^ doesn't work)
                     if (info.useAction == null) info.usable = false;
                     if (info.useLimbAction == null) info.usableOnLimb = false;
                 }

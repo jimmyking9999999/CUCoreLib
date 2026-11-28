@@ -19,15 +19,22 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Massive documentation enhancement/rewrite. yay!
 - New registry! New `WorldSettingsRegistry` for per-run world settings on the run-settings panel, woah.
 - You can now prevent setting sync via ModOptionDefinition's `.LocalOnly()` 
+- (Experimental!) Item `useAction` and liquid `onDrink`/`onHealthUse`/`onApplyToLimb`/`onInject` callbacks are now translated into data for multiplayer players without your mod, so most food, drinks, liquids and melee weapons work now.
+- Some currently supported scripts include: `if`/`else` flow control, number fields, public game methods on the body/item/their game components (e.g. `body.Eat`, `body.Attack(new AttackInfo{...})`, `GetOrAddComponent<Painkillers>()`), `Mathf`, `Random`, sprite swaps (CUCoreUtils), `Sound.Play`.
+- NOTE: Loops and calls into your own mod's code will not work, those items stay unusable for them as before
 
 ### Changes
 -  !! Custom recipes are now injected as fresh copies each run, matching vanilla !! 
 - This means that runtime recipe mutations no longer persist across runs, BUT do not instantly apply its changes
-- Editing the `Recipe` you registered or `Recipes.recipes` directly (e.g. `recipe.INT = 0`) no longer sticks. Use `CUCoreUtils.EditRecipe` instead
+- Editing the `Recipe` you registered or `Recipes.recipes` directly (e.g. `recipe.INT = 0`) no longer applies. Use `CUCoreUtils.EditRecipe` instead!
 - `ModOptionDefinition.Keybind` settings are now local-only by default. Whoops...
+- Structures are batched rather then using `WorldGeneration.SetBlock`, which increases speeds up to 20x, but prevents chunk redraws between the first and last.
 
 ### Fixes
 - Added `FractionalSpawnFrequency = 0.2f`, as a field (with priority over SpawnFrequency)
+- `Tool`/`Gun` delegates are no longer serialized into the multiplayer item snapshot (whoops!)
+- Liquid IDs are now checked when recipes are injected, like item IDs. This should prevent recipe race conditions for some select mods that are alphanumerically before the letter `C`
+- Registered structures now place their blocks much faster, as they no longer redraw a whole chunk per block
 
 
 # v1.1 (Stable. Fullgame! Yay!)

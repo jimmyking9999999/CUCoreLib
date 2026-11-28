@@ -135,9 +135,6 @@ namespace CUCoreLib.Data
             };
         }
 
-        private const string LegacyFactoryMessage =
-            "Use the shorter factory and .OnApply(callback). Put the label and description in the language file under id and id + \"dsc\".";
-
         internal ModOptionDefinition WithLegacyText(string label, string description)
         {
             EnsureCanConfigure();
@@ -153,7 +150,6 @@ namespace CUCoreLib.Data
             return string.IsNullOrWhiteSpace(title) ? this : SetCustomCategory(ModOptionCategory.Named(title));
         }
 
-        [Obsolete(LegacyFactoryMessage)]
         public static ModOptionDefinition Float(
             string id,
             string label,
@@ -169,7 +165,6 @@ namespace CUCoreLib.Data
                 .WithCategory(category).WithLegacyText(label, description);
         }
 
-        [Obsolete(LegacyFactoryMessage)]
         public static ModOptionDefinition Float(
             string id,
             string label,
@@ -185,7 +180,6 @@ namespace CUCoreLib.Data
                 .WithLegacyCategory(category).WithLegacyText(label, description);
         }
 
-        [Obsolete(LegacyFactoryMessage)]
         public static ModOptionDefinition Int(
             string id,
             string label,
@@ -200,7 +194,6 @@ namespace CUCoreLib.Data
                 .WithCategory(category).WithLegacyText(label, description);
         }
 
-        [Obsolete(LegacyFactoryMessage)]
         public static ModOptionDefinition Int(
             string id,
             string label,
@@ -215,7 +208,6 @@ namespace CUCoreLib.Data
                 .WithLegacyCategory(category).WithLegacyText(label, description);
         }
 
-        [Obsolete(LegacyFactoryMessage)]
         public static ModOptionDefinition Bool(
             string id,
             string label,
@@ -228,7 +220,6 @@ namespace CUCoreLib.Data
                 .WithCategory(category).WithLegacyText(label, description);
         }
 
-        [Obsolete(LegacyFactoryMessage)]
         public static ModOptionDefinition Bool(
             string id,
             string label,
@@ -241,7 +232,6 @@ namespace CUCoreLib.Data
                 .WithLegacyCategory(category).WithLegacyText(label, description);
         }
 
-        [Obsolete(LegacyFactoryMessage)]
         public static ModOptionDefinition Dropdown(
             string id,
             string label,
@@ -255,7 +245,6 @@ namespace CUCoreLib.Data
                 .WithCategory(category).WithLegacyText(label, description);
         }
 
-        [Obsolete(LegacyFactoryMessage)]
         public static ModOptionDefinition Dropdown(
             string id,
             string label,
@@ -269,7 +258,6 @@ namespace CUCoreLib.Data
                 .WithLegacyCategory(category).WithLegacyText(label, description);
         }
 
-        [Obsolete(LegacyFactoryMessage)]
         public static ModOptionDefinition Keybind(
             string id,
             string label,
@@ -282,7 +270,6 @@ namespace CUCoreLib.Data
                 .WithCategory(category).WithLegacyText(label, description);
         }
 
-        [Obsolete(LegacyFactoryMessage)]
         public static ModOptionDefinition Keybind(
             string id,
             string label,
@@ -295,7 +282,6 @@ namespace CUCoreLib.Data
                 .WithLegacyCategory(category).WithLegacyText(label, description);
         }
 
-        [Obsolete(LegacyFactoryMessage)]
         public static ModOptionDefinition Text(
             string id,
             string label,
@@ -309,7 +295,6 @@ namespace CUCoreLib.Data
                 .WithCategory(category).WithLegacyText(label, description);
         }
 
-        [Obsolete(LegacyFactoryMessage)]
         public static ModOptionDefinition Text(
             string id,
             string label,

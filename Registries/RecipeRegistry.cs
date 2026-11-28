@@ -427,9 +427,8 @@ namespace CUCoreLib.Registries
             if (isLiquid)
             {
                 if (LiquidRegistry.TryGetCustomInfo(id, out _)) return true;
-                return Liquids.Registry != null
-                    ? Liquids.Registry.ContainsKey(id)
-                    : deferVanillaValidation;
+                // Defer, for race conditions.
+                return (Liquids.Registry != null && Liquids.Registry.ContainsKey(id)) || deferVanillaValidation;
             }
 
             if (ItemRegistry.TryGetCustomInfo(id, out _)) return true;

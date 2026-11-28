@@ -25,7 +25,7 @@ const panelLang: string = remarkPluginFrontmatter.panelLang ?? "csharp";
 const path = pagePath(entry.id);
 const canonical = `${siteUrl}${path}`;
 const title = entry.id === "welcome" ? `${siteName}: Casualties: Unknown modding library` : `${page.title} | ${siteName}`;
-const description = page.lead.trim();
+const description = (page.description ?? page.lead).trim();
 const structuredData = JSON.stringify(entry.id === "welcome"
   ? { "@context": "https://schema.org", "@type": "WebSite", name: siteName, url: `${siteUrl}/`, description }
   : {

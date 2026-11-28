@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace CUCoreLib.Data
@@ -747,11 +748,13 @@ namespace CUCoreLib.Data
         /// Exists because some people would rather write a harmony prefix to change the damage of the attack rather than use `ItemInfo::useAction` directly with `Body::Attack` in a if statement,<br/>
         /// if you are reading this, you now know there is a better way of doing this and may now instead use that instead of making two plus one functions to do the same thing.
         /// </remarks>
+        [JsonIgnore]
         public BeforeAttackDele BeforeAttack = null;
 
         /// <summary>
         /// A void function that is called after the attack happens.
         /// </summary>
+        [JsonIgnore]
         public AfterAttackDele AfterAttack = null;
     }
 
@@ -847,11 +850,13 @@ namespace CUCoreLib.Data
         /// <summary>
         /// A boolean function that is called before the gunshot happens.
         /// </summary>
+        [JsonIgnore]
         public BeforeAttackDele BeforeAttack = null;
 
         /// <summary>
         /// A void function that is called after the gunshot happens.
         /// </summary>
+        [JsonIgnore]
         public AfterAttackDele AfterAttack = null;
     }
 

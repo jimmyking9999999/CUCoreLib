@@ -25,6 +25,8 @@ namespace CUCoreLib.Registries
         internal static Dictionary<string, CustomLiquidInfo> RegisteredLiquids =
             new Dictionary<string, CustomLiquidInfo>(StringComparer.OrdinalIgnoreCase);
 
+        private static readonly HashSet<string> SnapshotOnlyIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         private static readonly RegistrationOwnershipIndex<string> LiquidOwners =
             new RegistrationOwnershipIndex<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -43,6 +45,7 @@ namespace CUCoreLib.Registries
             if (info == null) info = new CustomLiquidInfo();
 
             id = id.Trim();
+            SnapshotOnlyIds.Remove(id);
             RegisteredLiquids[id] = info;
             try
             {
@@ -61,6 +64,9 @@ namespace CUCoreLib.Registries
             }
 
             KrokMpCompatibilityPatches.RefreshLiquidRegistry();
+            // Recipes registered before this liquid were deferred
+            // We'll now inject them now if the recipe list already exists
+            if (Recipes.recipes != null) RecipeRegistry.InjectRegisteredRecipes();
             try
             {
                 MultiplayerSyncRegistry.QueueHostSnapshotBroadcast();
@@ -321,6 +327,16 @@ namespace CUCoreLib.Registries
                         ["nondescriptDangerous"] = info.nondescriptDangerous,
                         ["qualities"] = NetworkSnapshotSerialization.WriteCraftingQualities(info.qualities)
                     };
+
+                    var liquid = (JObject)root[entry.Key];
+                    var drinkEffects = DelegateEffectLifter.TryLift(info.onDrink);
+                    if (drinkEffects != null) liquid["drinkEffects"] = drinkEffects;
+                    var healthUseEffects = DelegateEffectLifter.TryLift(info.onHealthUse);
+                    if (healthUseEffects != null) liquid["healthUseEffects"] = healthUseEffects;
+                    var applyToLimbEffects = DelegateEffectLifter.TryLift(info.onApplyToLimb);
+                    if (applyToLimbEffects != null) liquid["applyToLimbEffects"] = applyToLimbEffects;
+                    var injectEffects = DelegateEffectLifter.TryLift(info.onInject);
+                    if (injectEffects != null) liquid["injectEffects"] = injectEffects;
                 }
                 catch
                 {
@@ -341,6 +357,8 @@ namespace CUCoreLib.Registries
                 try
                 {
                     RegisteredLiquids.TryGetValue(property.Name, out var localInfo);
+                    var hasLocal = localInfo != null && !SnapshotOnlyIds.Contains(property.Name);
+                    if (!hasLocal) localInfo = null;
                     Register(property.Name, new CustomLiquidInfo
                     {
                         name = obj.Value<string>("name"),
@@ -354,11 +372,21 @@ namespace CUCoreLib.Registries
                         unobtainable = obj.Value<bool?>("unobtainable") ?? false,
                         nondescriptDangerous = obj.Value<bool?>("nondescriptDangerous"),
                         qualities = NetworkSnapshotSerialization.ReadCraftingQualities(obj["qualities"]),
-                        onDrink = localInfo?.onDrink,
-                        onHealthUse = localInfo?.onHealthUse,
-                        onApplyToLimb = localInfo?.onApplyToLimb,
-                        onInject = localInfo?.onInject
+                        // Effect streaming, yippie!
+                        onDrink = localInfo?.onDrink ?? (obj["drinkEffects"] is JArray drinkEffects
+                            ? DelegateEffectLifter.BuildDrinkAction(drinkEffects)
+                            : null),
+                        onHealthUse = localInfo?.onHealthUse ?? (obj["healthUseEffects"] is JArray healthUseEffects
+                            ? DelegateEffectLifter.BuildLimbAction(healthUseEffects)
+                            : null),
+                        onApplyToLimb = localInfo?.onApplyToLimb ?? (obj["applyToLimbEffects"] is JArray applyToLimbEffects
+                            ? DelegateEffectLifter.BuildLimbAction(applyToLimbEffects)
+                            : null),
+                        onInject = localInfo?.onInject ?? (obj["injectEffects"] is JArray injectEffects
+                            ? DelegateEffectLifter.BuildLimbAction(injectEffects)
+                            : null)
                     });
+                    if (!hasLocal) SnapshotOnlyIds.Add(property.Name.Trim());
                 }
                 catch
                 {
