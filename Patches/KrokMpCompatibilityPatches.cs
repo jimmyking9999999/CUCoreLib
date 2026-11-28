@@ -20,12 +20,14 @@ namespace CUCoreLib.Patches
         private const string SyncInfoTypeName = "Together.SyncInfo";
         private const string ItemSetupListenerTypeName = "Together.Item_SetupItems_Listener";
         private const string CraftCommitTypeName = "Together.CraftCommit";
+        private const string ItemSyncTypeName = "Together.ItemSync";
         private static bool _installed;
         private static bool _retryScheduled;
         private static bool _chunkRetryScheduled;
         private static bool _syncInfoPatched;
         private static bool _liquidRegistryPatched;
         private static bool _craftAttemptPatched;
+        private static bool _forceWearPatched;
         private static FieldInfo _craftAttemptRecipeField;
         private static List<string> _canonicalLiquidOrder;
         private static MethodInfo _serverEnsureItemNetworkRegisteredMethod;
@@ -76,7 +78,7 @@ namespace CUCoreLib.Patches
                 }
             }
 
-            if (!_craftAttemptPatched) 
+            if (!_craftAttemptPatched)
             {
                 var craftCommitType = ResolveLoadedType(CraftCommitTypeName);
                 var sendAttempt = craftCommitType != null ? AccessTools.Method(craftCommitType, "SendAttempt") : null;
@@ -91,6 +93,21 @@ namespace CUCoreLib.Patches
                         postfix: new HarmonyMethod(typeof(KrokMpCompatibilityPatches),
                             nameof(SendAttempt_Postfix)));
                     _craftAttemptPatched = true;
+                }
+            }
+
+            if (!_forceWearPatched)
+            {
+                var itemSyncType = ResolveLoadedType(ItemSyncTypeName);
+                var forceWear = itemSyncType != null
+                    ? AccessTools.Method(itemSyncType, "Body_ForceWearWearable", new[] { typeof(Body), typeof(Item) })
+                    : null;
+                if (forceWear != null)
+                {
+                    harmony.Patch(forceWear,
+                        prefix: new HarmonyMethod(typeof(CustomWearablePatches), "ApplyWornSpriteBeforeWear"),
+                        postfix: new HarmonyMethod(typeof(CustomWearablePatches), "ApplyWornSpriteOffsetAfterWear"));
+                    _forceWearPatched = true;
                 }
             }
 
