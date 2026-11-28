@@ -190,7 +190,7 @@ namespace CUCoreLib.Patches
                     Toggle toggle = obj.transform.GetChild(1).GetComponent<Toggle>();
                     toggle.SetIsOnWithoutNotify(Get<bool>(setting.Id));
                     Refreshers.Add(() => toggle.SetIsOnWithoutNotify(Get<bool>(setting.Id)));
-                    toggle.onValueChanged.AddListener(v => Set(setting.Id, v));
+                    toggle.onValueChanged.AddListener(v => UserSet(setting.Id, v));
                     return obj;
                 }
                 case WorldSettingKind.Float:
@@ -211,7 +211,7 @@ namespace CUCoreLib.Patches
                     Refreshers.Add(Show);
                     slider.onValueChanged.AddListener(v =>
                     {
-                        Set(setting.Id, v);
+                        UserSet(setting.Id, v);
                         valueText.text = Format(v);
                     });
                     return obj;
@@ -225,7 +225,7 @@ namespace CUCoreLib.Patches
                     MakeDropdownScrollable(dropdown);
                     dropdown.SetValueWithoutNotify(Get(setting.Id, 0));
                     Refreshers.Add(() => dropdown.SetValueWithoutNotify(Get(setting.Id, 0)));
-                    dropdown.onValueChanged.AddListener(v => Set(setting.Id, v));
+                    dropdown.onValueChanged.AddListener(v => UserSet(setting.Id, v));
                     return obj;
                 }
                 case WorldSettingKind.Int:
@@ -235,7 +235,7 @@ namespace CUCoreLib.Patches
                     TMP_InputField input = CreateInputField(obj, obj.transform.GetChild(0).GetComponent<TextMeshProUGUI>()?.font, setting);
                     Refreshers.Add(() => input.SetTextWithoutNotify(InputText(setting)));
                     // Commit while typing too, so starting the run without deselecting keeps the value.
-                    input.onValueChanged.AddListener(text => Set(setting.Id, ParseInput(setting, text)));
+                    input.onValueChanged.AddListener(text => UserSet(setting.Id, ParseInput(setting, text)));
                     input.onEndEdit.AddListener(text =>
                     {
                         Set(setting.Id, ParseInput(setting, text));
@@ -423,6 +423,13 @@ namespace CUCoreLib.Patches
 
         private static string InputText(WorldSettingDefinition setting) =>
             Convert.ToString(Get(setting.Id), CultureInfo.InvariantCulture) ?? string.Empty;
+
+        // Mirrors RunSettingDisplay.UpdateSetting: a user edit moves the preset highlight to "Custom" (index 6).
+        private static void UserSet(string id, object value)
+        {
+            Set(id, value);
+            if (PreRunScript.instance != null) PreRunScript.instance.currentPreset = 6;
+        }
 
         // Empty (or unparsable) input resets to the default.
         private static object ParseInput(WorldSettingDefinition setting, string text)
