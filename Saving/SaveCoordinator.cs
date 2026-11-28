@@ -51,13 +51,13 @@ namespace CUCoreLib.Saving
                 if (!TryGetSavePath(out var scope, out var path)) return;
                 if (!File.Exists(path)) return;
 
-                var json = SaveSystem.Unzip(File.ReadAllBytes(path));
-                var saveRoot = JObject.Parse(json);
                 var playerCamera = PlayerCamera.main;
                 var body = playerCamera != null ? playerCamera.body : null;
                 var cuRoot = CapturePayload(scope, body, playerCamera, WorldGeneration.world);
-                if (cuRoot == null) return;
+                if (cuRoot == null || IsEmptyPayload(cuRoot)) return;
 
+                var json = SaveSystem.Unzip(File.ReadAllBytes(path));
+                var saveRoot = JObject.Parse(json);
                 saveRoot[RootKey] = cuRoot;
                 var updatedJson = JsonConvert.SerializeObject(saveRoot, Formatting.None);
                 File.WriteAllBytes(path, SaveSystem.Zip(updatedJson));
@@ -66,6 +66,24 @@ namespace CUCoreLib.Saving
             {
                 SaveLogger.Warn("Failed to append CUCoreLib payload to save file.", ex);
             }
+        }
+
+        private static bool IsEmptyPayload(JObject root)
+        {
+            foreach (var property in root.Properties())
+            {
+                if (property.Value is JArray array)
+                {
+                    foreach (var token in array)
+                        if (token.HasValues) return false;
+                }
+                else if (property.Value.HasValues)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         internal static LoadState PrepareRestoreFromSaveFile()
