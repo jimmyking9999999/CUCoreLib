@@ -208,6 +208,7 @@ namespace CUCoreLib.Patches
                 {
                     inputField.SetTextWithoutNotify(stringSetting.value ?? string.Empty);
                     inputField.contentType = TMP_InputField.ContentType.Standard;
+                    inputField.characterLimit = 0; // GameSettingInt prefab caps at 10 chars
                     inputField.onEndEdit.RemoveAllListeners();
                     inputField.onEndEdit.AddListener(delegate(string text)
                     {
