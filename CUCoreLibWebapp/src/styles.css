@@ -162,7 +162,7 @@ textarea,
 
 .topbar {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 18px;
   align-items: center;
   border-bottom: 1px solid var(--line);
@@ -241,6 +241,18 @@ textarea,
   line-height: 1;
 }
 
+a.topbar-link::after {
+  content: none;
+}
+
+.topbar-link-nexus {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  background: currentColor;
+  mask: url("/images/nexusmods.svg") center / contain no-repeat;
+}
+
 .topbar-link:hover,
 .topbar-link:focus-visible {
   border-color: var(--line-hover);
@@ -255,12 +267,13 @@ textarea,
 }
 
 .docs-search {
-  width: min(320px, 32vw);
-  min-width: 200px;
+  flex: 0 1 320px;
+  min-width: 64px;
 }
 
 .api-menu {
-  min-width: 230px;
+  flex: 0 1 230px;
+  min-width: 120px;
 }
 
 .search-label {
@@ -278,6 +291,11 @@ textarea,
 .search-input {
   min-height: 34px;
   padding: 8px 10px;
+  text-overflow: ellipsis;
+}
+
+.search-input::placeholder {
+  text-overflow: ellipsis;
 }
 
 .search-results {
@@ -430,6 +448,13 @@ textarea,
   border-color: var(--line-hover);
   color: var(--accent);
   outline: 0;
+}
+
+#api-menu-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .api-menu-chevron {
@@ -1086,25 +1111,39 @@ li {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .topbar {
-    grid-template-columns: 1fr;
-    height: auto;
-    padding: 12px;
+    gap: 12px;
+    padding: 0 12px;
   }
 
-  .api-picker {
-    justify-content: flex-start;
-    flex-wrap: wrap;
+  .topbar-link {
+    padding: 6px 10px;
   }
 
-  .docs-search {
-    width: 100%;
-    min-width: 0;
+  .topbar-link-icon {
+    margin-right: 0;
+  }
+
+  .topbar-link-text {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .brand-title {
+    display: none;
+  }
+
+  .api-menu {
+    min-width: 90px;
   }
 
   .search-results {
-    width: 100%;
+    position: fixed;
+    top: 56px;
+    left: 14px;
+    width: calc(100vw - 28px);
   }
 
   .lesson-inner {
@@ -1113,6 +1152,42 @@ li {
 
   .form-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .topbar {
+    gap: 8px;
+    padding: 0 8px;
+  }
+
+  .api-picker .nav-button {
+    display: none;
+  }
+
+  .api-menu {
+    min-width: 64px;
+  }
+
+  .api-menu-button {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+
+  .docs-search {
+    min-width: 76px;
+  }
+
+  .search-input {
+    padding: 8px 6px;
+  }
+
+  .topbar-links {
+    gap: 4px;
+  }
+
+  .topbar-link {
+    padding: 6px 8px;
   }
 }
 

@@ -29,7 +29,7 @@ namespace CUCoreLib.Data
         public bool injectable;
 
         /// <summary>
-        /// Sickness added by injection of the liquid. 
+        /// Sickness added by injection of the liquid.
         /// </summary>
         public float injectionSickness = 1f;
 

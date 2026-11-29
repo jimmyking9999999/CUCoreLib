@@ -27,6 +27,11 @@ const searchInput = query<HTMLInputElement>("#docs-search-input");
 const searchResults = query<HTMLDivElement>("#docs-search-results");
 const panelSource = query<HTMLScriptElement>("#panel-source");
 
+const searchPlaceholder = searchInput.placeholder;
+new ResizeObserver(() => {
+  searchInput.placeholder = searchInput.clientWidth < 96 ? "aahh!" : searchPlaceholder;
+}).observe(searchInput);
+
 const initialTitle = codeTitleElement.textContent ?? "";
 const panelLang = panelSource.dataset.lang === "json" ? "json" : "csharp";
 let panelCode: string = JSON.parse(panelSource.textContent || "\"\"");

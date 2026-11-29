@@ -390,7 +390,7 @@ namespace CUCoreLib.Data
         public float Height;
 
         /// <summary>
-        /// When true, scale up until the first width or height target is met instead of requiring both. 
+        /// When true, scale up until the first width or height target is met instead of requiring both.
         /// </summary>
         public bool ExpandToFirstMetCondition;
 
@@ -882,7 +882,7 @@ namespace CUCoreLib.Data
         public float BandageSlowAmount = 18f;
 
         /// <summary>
-        /// Pain reduction applied by the bandage. 
+        /// Pain reduction applied by the bandage.
         /// </summary>
         public float PainReduction = 40f;
 

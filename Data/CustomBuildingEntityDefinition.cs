@@ -189,7 +189,7 @@ namespace CUCoreLib.Data
         public float HeatRadius;
 
         /// <summary>
-        /// Direct audio clip played when the entity is hit. Overrides HitSoundReferenceId if set. 
+        /// Direct audio clip played when the entity is hit. Overrides HitSoundReferenceId if set.
         /// </summary>
         public AudioClip HitSound;
 
@@ -214,8 +214,8 @@ namespace CUCoreLib.Data
         public string[] ItemCategoriesToAdd;
 
         /// <summary>
-        /// Chance-based drops spawned when the entity is destroyed. 
-        /// Use with BuildingEntityRegistry.AddDrop("id", float maxcondition, float mincondition, float chance) 
+        /// Chance-based drops spawned when the entity is destroyed.
+        /// Use with BuildingEntityRegistry.AddDrop("id", float maxcondition, float mincondition, float chance)
         /// </summary>
         public ItemDrop[] ItemsDropOnDestroy;
 
