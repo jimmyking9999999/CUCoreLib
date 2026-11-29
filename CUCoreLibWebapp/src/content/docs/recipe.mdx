@@ -8,6 +8,7 @@ codeGenerator: recipe
 codeTitle: "RegisterRecipes.cs"
 ---
 import RecipeGenerator from "../../components/RecipeGenerator.astro";
+import TabIconGallery from "../../components/TabIconGallery.astro";
 
 ## RecipeRegistry.Register
 
@@ -21,7 +22,7 @@ RecipeRegistry.Register(new Recipe
     result = new RecipeResult { id = "cinderstalkbag" },
     items = new List<RecipeItem>
     {
-        // Each entry is one ingredient 
+        // Each entry is one ingredient
         new RecipeItem(0.9f) { specificId = "cinderstalk" },
         new RecipeItem(0.9f) { specificId = "cinderstalk" },
         new RecipeItem(0.9f) { specificId = "cinderstalk" },
@@ -103,10 +104,32 @@ RecipeRegistry.Register(new Recipe { ... }, () => MyMod.foundAltar);
 CUCoreUtils.LockRecipe("mercscarf", () => MyMod.PreventMercRunSetting);
 ```
 
-The condition runs every time the crafting list refreshes!, so keep it cheap (read a bool, don't search the world). 
+The condition runs every time the crafting list refreshes!, so keep it cheap (read a bool, don't search the world).
 
 - Inside `EditRecipe` you can also call `RecipeRegistry.SetUnlockCondition(recipe, condition)`. Pass `null` to remove a lock.
 - Blueprints never roll a recipe that is explicitly locked when they are used.
+
+---
+
+## Custom crafting tabs
+
+Give your recipes their own tab in the crafting menu!
+
+```csharp
+var magicTab = CraftingTabRegistry.Register("fantasy_magic",
+    AssetLoader.LoadUISprite("Images.magic-tab.png"), "Magic", "Scrolls and potions.");
+
+RecipeRegistry.Register(new Recipe { category = magicTab, ... });
+```
+Note: `icon` is required!
+
+- If used, new UI for the crafting menu appears!
+- Small pixel icons are upscaled 3x like vanilla
+- Usually, tabs don't have a description. However, one is included for user clarity if needed.
+
+Enjoy 20 complementary recolorable icons by yours truly ;)
+
+<TabIconGallery />
 
 ---
 
@@ -119,7 +142,7 @@ The condition runs every time the crafting list refreshes!, so keep it cheap (re
 | --- | --- |
 | `INT` | Intelligence needed. Crafting below it can give a worse result/fail. |
 | `specialKnown` | Always show the recipe, ignoring the INT visibility rule. |
-| `category` | Crafting menu tab: `Materials`, `Tools`, `Medicine`, `Utilities`, or `Food`. (Update: Soon!) |
+| `category` | Crafting menu tab: `Materials`, `Tools`, `Medicine`, `Utilities`, `Food`, or a [custom tab](#custom-crafting-tabs). |
 | `items` | The ingredient slots. |
 | `result` | What it makes. |
 | `isRepair` | Marks a repair recipe, where the result item can also be an ingredient. |

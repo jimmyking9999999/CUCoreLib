@@ -224,6 +224,7 @@
         <Compile Include="Helpers\BuildingEntityHealth.cs"/>
         <Compile Include="Helpers\CCLBase.cs"/>
         <Compile Include="Helpers\CUCoreUtils.cs"/>
+        <Compile Include="Helpers\CraftingTabStrip.cs"/>
         <Compile Include="Helpers\LiquidVisualHelper.cs"/>
         <Compile Include="Helpers\CustomBuildingRuntime.cs"/>
         <Compile Include="Helpers\DebugWatchConsoleCommands.cs"/>
@@ -288,6 +289,7 @@
         <Compile Include="Registries\MoodleRegistry.cs"/>
         <Compile Include="Registries\LocaleRegistry.cs"/>
         <Compile Include="Registries\RecipeRegistry.cs"/>
+        <Compile Include="Registries\CraftingTabRegistry.cs"/>
         <Compile Include="Registries\Infrastructure\RegistrationOwnershipIndex.cs"/>
         <Compile Include="Registries\Infrastructure\SpawnLayerMask.cs"/>
         <Compile Include="Registries\SaveRegistry.cs"/>

@@ -3,6 +3,7 @@ import { hoverPanels } from "../hoverPanels.ts";
 import { defaultIngredients, defaultItemState, defaultRecipeState, itemCode, itemFormHtml, recipeCode, recipeFormHtml } from "../generators.ts";
 import type { HoverPanel, Ingredient } from "../types.ts";
 import { bindCalculators } from "./tools.ts";
+import { bindTabIconGallery } from "./tabIcons.ts";
 
 type SearchEntry = {
   id: string;
@@ -794,6 +795,7 @@ document.querySelectorAll<HTMLElement>("[data-generator]").forEach((host) => {
     case "item": bindItemGenerator(host); break;
     case "recipe": bindRecipeGenerator(host); break;
     case "calculators": bindCalculators(host); break;
+    case "tab-icons": bindTabIconGallery(host); break;
   }
 });
 persistDropdowns();

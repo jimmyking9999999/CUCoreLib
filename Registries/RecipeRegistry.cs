@@ -508,6 +508,7 @@ namespace CUCoreLib.Registries
                 ["INT"] = recipe.INT,
                 ["specialKnown"] = recipe.specialKnown,
                 ["category"] = (int)recipe.category,
+                ["categoryTab"] = CraftingTabRegistry.TryGetTab(recipe.category, out var tab) ? tab.Id : null,
                 ["isRepair"] = recipe.isRepair,
                 ["result"] = new JObject
                 {
@@ -622,6 +623,9 @@ namespace CUCoreLib.Registries
                         result = result,
                         items = items
                     };
+
+                    if (CraftingTabRegistry.TryGetCategory(obj.Value<string>("categoryTab"), out var tabCategory))
+                        recipe.category = tabCategory;
 
                     // Gotta normalize the recipe ingredients before checking for duplicates, since the network snapshot may have been serialized differently
                     NormalizeRecipeIngredients(recipe);

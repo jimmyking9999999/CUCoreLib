@@ -130,6 +130,13 @@ namespace CUCoreLib.Patches
             return true;
         }
 
+        [HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.OpenCraftScreen))]
+        [HarmonyPrefix]
+        private static void BuildCustomCraftingTabs(PlayerCamera __instance)
+        {
+            CraftingTabStrip.EnsureBuilt(__instance);
+        }
+
         [HarmonyPatch(typeof(PlayerCamera), "RefreshRecipeList")]
         [HarmonyPrefix]
         private static void BeginRecipeItemPoolCache()

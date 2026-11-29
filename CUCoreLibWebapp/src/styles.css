@@ -1282,3 +1282,89 @@ input[type="color"] {
   padding: 3px;
   cursor: pointer;
 }
+
+.tab-icon-panel {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-3);
+}
+
+.tab-icon-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+  mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+}
+
+.tab-icon-tile {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: #000;
+  padding: 0;
+  scroll-snap-align: center;
+  cursor: pointer;
+  transition: border-color 120ms ease, transform 120ms ease;
+}
+
+.tab-icon-tile:hover {
+  border-color: var(--line-hover);
+  transform: translateY(-1px);
+}
+
+.tab-icon-tile[aria-selected="true"] {
+  border-color: var(--accent);
+}
+
+.tab-icon-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tab-icon-tile .tab-icon-svg {
+  width: 32px;
+  height: 32px;
+}
+
+.tab-icon-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tab-icon-color {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.tab-icon-color input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tab-icon-swatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+}
