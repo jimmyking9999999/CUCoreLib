@@ -78,16 +78,6 @@ namespace CUCoreLib.Patches
             ApplyCustomItemRuntime(__instance);
         }
 
-        [HarmonyPatch(typeof(GunScript), nameof(GunScript.Fire))]
-        [HarmonyPrefix]
-        private static bool PreventCustomGunSelfHarm(GunScript __instance, bool suicide)
-        {
-            if (!suicide || __instance == null) return true;
-
-            var item = __instance.GetComponent<Item>();
-            return !ItemRegistry.TryGetCustomInfo(item, out var def) || def?.Gun == null;
-        }
-
         [HarmonyPatch(nameof(Item.totalWeight), MethodType.Getter)]
         [HarmonyPrefix]
         private static bool OverrideCustomScaledWeight(Item __instance, ref float __result)
