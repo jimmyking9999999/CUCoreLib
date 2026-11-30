@@ -51,13 +51,13 @@ namespace CUCoreLib.Saving
                 if (!TryGetSavePath(out var scope, out var path)) return;
                 if (!File.Exists(path)) return;
 
-                var json = SaveSystem.Unzip(File.ReadAllBytes(path));
-                var saveRoot = JObject.Parse(json);
                 var playerCamera = PlayerCamera.main;
                 var body = playerCamera != null ? playerCamera.body : null;
                 var cuRoot = CapturePayload(scope, body, playerCamera, WorldGeneration.world);
-                if (cuRoot == null) return;
+                if (cuRoot == null || IsEmptyPayload(cuRoot)) return;
 
+                var json = SaveSystem.Unzip(File.ReadAllBytes(path));
+                var saveRoot = JObject.Parse(json);
                 saveRoot[RootKey] = cuRoot;
                 var updatedJson = JsonConvert.SerializeObject(saveRoot, Formatting.None);
                 File.WriteAllBytes(path, SaveSystem.Zip(updatedJson));
@@ -66,6 +66,24 @@ namespace CUCoreLib.Saving
             {
                 SaveLogger.Warn("Failed to append CUCoreLib payload to save file.", ex);
             }
+        }
+
+        private static bool IsEmptyPayload(JObject root)
+        {
+            foreach (var property in root.Properties())
+            {
+                if (property.Value is JArray array)
+                {
+                    foreach (var token in array)
+                        if (token.HasValues) return false;
+                }
+                else if (property.Value.HasValues)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         internal static LoadState PrepareRestoreFromSaveFile()
@@ -79,6 +97,8 @@ namespace CUCoreLib.Saving
                 var json = SaveSystem.Unzip(File.ReadAllBytes(path));
                 var saveRoot = JObject.Parse(json);
                 var payload = saveRoot[RootKey] as JObject;
+                if (scope != KrokMpSaveScope.Player)
+                    WorldSettingsRegistry.ReadValues(payload?["worldSettings"] as JObject);
                 if (payload == null) return null;
 
                 var playerCamera = PlayerCamera.main;
@@ -111,9 +131,7 @@ namespace CUCoreLib.Saving
 
                 if (state.Scope != KrokMpSaveScope.Shared && state.Body != null)
                 {
-                    WarnUnknownProviders(state.Payload["body"] as JObject, SaveRegistry.BodyProviderKeys, "body");
-                    ApplyBodyProviders(state.Body, state.Payload["body"] as JObject, restoreContext);
-                    ApplyLimbProviders(state.Body, state.Payload["limbs"] as JArray, restoreContext);
+                    ApplyBodyState(state.Body, state.Payload, restoreContext);
                     ApplyItemProviders(state.Body, state.Payload["items"] as JObject, restoreContext);
                 }
 
@@ -123,6 +141,34 @@ namespace CUCoreLib.Saving
             {
                 SaveLogger.Warn("Unexpected failure while restoring CUCoreLib save payload D:", ex);
             }
+        }
+
+        internal static JObject CaptureBodyState(Body body)
+        {
+            if (body == null) return null;
+
+            return new JObject
+            {
+                ["version"] = SchemaVersion,
+                ["body"] = CaptureBodyProviders(body),
+                ["limbs"] = CaptureLimbProviders(body)
+            };
+        }
+
+        internal static void RestoreBodyState(Body body, JObject payload)
+        {
+            if (body == null || payload == null) return;
+
+            var context = new SaveRestoreContext(body, PlayerCamera.main, WorldGeneration.world);
+            ApplyBodyState(body, payload, context);
+            context.ExecuteDeferred();
+        }
+
+        private static void ApplyBodyState(Body body, JObject payload, SaveRestoreContext context)
+        {
+            WarnUnknownProviders(payload["body"] as JObject, SaveRegistry.BodyProviderKeys, "body");
+            ApplyBodyProviders(body, payload["body"] as JObject, context);
+            ApplyLimbProviders(body, payload["limbs"] as JArray, context);
         }
 
         private static JObject CapturePayload(KrokMpSaveScope scope, Body body, PlayerCamera playerCamera,
@@ -143,6 +189,8 @@ namespace CUCoreLib.Saving
             {
                 root["global"] = CaptureGlobalProviders() ?? new JObject();
                 root["world"] = CaptureWorldProviders(body, playerCamera, world) ?? new JObject();
+                var worldSettings = WorldSettingsRegistry.WriteValues();
+                if (worldSettings.Count > 0) root["worldSettings"] = worldSettings;
             }
 
             if (scope != KrokMpSaveScope.Shared)

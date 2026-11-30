@@ -11,6 +11,8 @@ namespace CUCoreLib.Patches
     internal static class RecipeRegistryPatches
     {
         private static int selectedRecipeRefreshCount;
+        private static bool cacheRecipeItemPool;
+        private static List<Item> recipeItemPool;
 
         internal static void RefreshCraftingUi()
         {
@@ -47,7 +49,58 @@ namespace CUCoreLib.Patches
         {
             LiquidRegistry.InjectRegisteredLiquids(true);
             RecipeRegistry.ApplyVanillaRecipeEdits();
+            // Vanilla recipes are edited here, custom clones are edited as they're injected
+            RecipeRegistry.ApplyRecipeEdits(Recipes.recipes);
             RecipeRegistry.InjectRegisteredRecipes();
+        }
+
+        [HarmonyPatch(typeof(Recipe), nameof(Recipe.visible), MethodType.Getter)]
+        [HarmonyPostfix]
+        private static void HideLockedRecipe(Recipe __instance, ref bool __result)
+        {
+            if (__result && RecipeRegistry.IsLocked(__instance)) __result = false;
+        }
+
+        // MP fix, otherwise recipes unlocked via alternative method won't be craftable
+        [HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.TryCraft))]
+        [HarmonyPrefix]
+        [HarmonyPriority(Priority.First)]
+        private static bool BlockLockedCraft(PlayerCamera __instance)
+        {
+            var index = __instance.selectedRecipe;
+            if (Recipes.recipes == null || index < 0 || index >= Recipes.recipes.Count ||
+                !RecipeRegistry.IsLocked(Recipes.recipes[index])) return true;
+
+            __instance.PlayUISound(PlayerCamera.UISoundType.Deny);
+            return false;
+        }
+
+        [HarmonyPatch(typeof(Recipe), nameof(Recipe.TryMake))]
+        [HarmonyPrefix]
+        private static bool BlockLockedRecipe(Recipe __instance)
+        {
+            if (!RecipeRegistry.IsLocked(__instance)) return true;
+
+            if (PlayerCamera.main != null) PlayerCamera.main.PlayUISound(PlayerCamera.UISoundType.Deny);
+            return false;
+        }
+
+        // Should be more intuitive that blueprints do not unlock deliberately locked recipes
+        // Will add a field if there's enough demand for it, but I doubt it.
+        [HarmonyPatch(typeof(BlueprintScript), "Awake")]
+        [HarmonyPostfix]
+        private static void RerollLockedBlueprint(BlueprintScript __instance)
+        {
+            var recipes = Recipes.recipes;
+            var index = __instance.recipeIndex;
+            if (recipes == null || index < 0 || index >= recipes.Count || !RecipeRegistry.IsLocked(recipes[index]))
+                return;
+
+            var unlocked = new List<int>();
+            for (var i = 0; i < recipes.Count; i++)
+                if (!RecipeRegistry.IsLocked(recipes[i])) unlocked.Add(i);
+
+            if (unlocked.Count > 0) __instance.recipeIndex = unlocked[Random.Range(0, unlocked.Count)];
         }
 
         // TODO. There's an issue with invalid sprites causing scrolling to not fully function
@@ -89,6 +142,74 @@ namespace CUCoreLib.Patches
             }
 
             return true;
+        }
+
+        [HarmonyPatch(typeof(PlayerCamera), "RefreshRecipeList")]
+        [HarmonyPrefix]
+        private static void BeginRecipeItemPoolCache()
+        {
+            cacheRecipeItemPool = true;
+            recipeItemPool = null;
+        }
+
+        [HarmonyPatch(typeof(PlayerCamera), "RefreshRecipeList")]
+        [HarmonyFinalizer]
+        private static void EndRecipeItemPoolCache()
+        {
+            cacheRecipeItemPool = false;
+            recipeItemPool = null;
+        }
+
+        // Should be good enough for compatibility
+        [HarmonyPatch(typeof(Recipe), nameof(Recipe.GetItemsForRecipe))]
+        [HarmonyPrefix]
+        [HarmonyPriority(Priority.Last)]
+        private static bool MatchRecipeFromCachedPool(Recipe __instance, ref List<Item> __result, bool __runOriginal)
+        {
+            if (!__runOriginal || !cacheRecipeItemPool) return __runOriginal;
+            __result = MatchRecipeItems(__instance, false);
+            return false;
+        }
+
+        [HarmonyPatch(typeof(Recipe), nameof(Recipe.GetItemsForRecipeThorough))]
+        [HarmonyPrefix]
+        [HarmonyPriority(Priority.Last)]
+        private static bool MatchRecipeThoroughFromCachedPool(Recipe __instance, ref List<Item> __result,
+            bool __runOriginal)
+        {
+            if (!__runOriginal || !cacheRecipeItemPool) return __runOriginal;
+            __result = MatchRecipeItems(__instance, true);
+            return false;
+        }
+
+        private static List<Item> MatchRecipeItems(Recipe recipe, bool thorough)
+        {
+            if (recipeItemPool == null)
+            {
+                var body = PlayerCamera.main.body;
+                recipeItemPool = body.GetAllItemsThorough();
+                foreach (var hit in Physics2D.OverlapCircleAll(body.transform.position, 10f, LayerMask.GetMask("Item")))
+                    if (hit.TryGetComponent<Item>(out var nearby) && body.DoPickupCheck(nearby, true))
+                        recipeItemPool.Add(nearby);
+            }
+
+            var matched = new List<Item>();
+            var consumed = new List<Item>();
+            foreach (var ingredient in recipe.items)
+            {
+                var match = ingredient.GetMatchingItem(recipeItemPool, consumed);
+                if (match == null)
+                {
+                    if (!thorough) return null;
+                    matched.Add(null);
+                    continue;
+                }
+
+                matched.Add(match);
+                if (ingredient.destroyItem && !ingredient.isLiquid) consumed.Add(match);
+            }
+
+            return matched;
         }
 
         [HarmonyPatch(typeof(PlayerCamera), "RefreshRecipeList")]
@@ -161,6 +282,7 @@ namespace CUCoreLib.Patches
                     if (component == null) continue;
                     component.condition = __instance.resultCondition * conditionMult;
                     PlayerCamera.main.body.AutoPickUpItem(component);
+                    KrokMpCompatibilityPatches.EnsureItemNetworkRegistered(resultObj);
 
                     if (!__instance.dontDrainResultLiquid &&
                         component.TryGetComponent<WaterContainerItem>(out var wat))

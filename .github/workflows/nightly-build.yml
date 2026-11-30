@@ -13,17 +13,57 @@ env:
   GCS_REFS_OBJECT: gs://cucorelib-game-files/cu-build-refs.zip
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.changes.outputs.skip }}
+      last_sha: ${{ steps.changes.outputs.last_sha }}
+    steps:
+      - name: No new commits since last nightly
+        id: changes
+        if: github.event_name != 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: releases } = await github.rest.repos.listReleases({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              per_page: 100
+            });
+
+            const nightly = releases.find(r => /^v[\d.]+-alpha-nightly$/.test(r.tag_name));
+            const publishedSha = nightly?.body?.match(/\/commit\/([0-9a-f]{40})/)?.[1];
+
+            core.setOutput('last_sha', publishedSha ?? '');
+
+            if (context.eventName === 'schedule' && publishedSha === context.sha) {
+              core.info(`Nightly already built from ${context.sha}; skipping.`);
+              core.setOutput('skip', 'true');
+            }
+
   build:
+    needs: check
+    if: needs.check.outputs.skip != 'true'
     runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fork PR notice
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        shell: powershell
+        run: |
+          Write-Host "Build skipped, as private game refs are unavailable. Thanks for forking and contributing!"
 
       - uses: google-github-actions/auth@v3
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
 
       - uses: google-github-actions/setup-gcloud@v3
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
 
       - uses: microsoft/setup-msbuild@v2
 
@@ -31,6 +71,7 @@ jobs:
 
       - name: Download private game refs
         id: refs
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         shell: powershell
         run: |
           $zipPath = Join-Path $env:RUNNER_TEMP 'cu-game-refs.zip'
@@ -66,11 +107,13 @@ jobs:
           nuget restore 'CUCoreLib.sln' -PackagesDirectory packages -NonInteractive -Verbosity detailed
 
       - name: Build
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         shell: powershell
         run: |
           msbuild 'CUCoreLib.csproj' /t:Build /p:Configuration=Release /p:Platform=AnyCPU /p:BepInExDir=
 
       - name: Upload build artifacts
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/upload-artifact@v4
         with:
           name: CUCoreLib-nightly
@@ -97,12 +140,22 @@ jobs:
 
       - name: Prepare nightly release description
         shell: powershell
+        env:
+          LAST_NIGHTLY_SHA: ${{ needs.check.outputs.last_sha }}
         run: |
           $releaseBodyPath = Join-Path $env:RUNNER_TEMP 'CUCoreLib-nightly-release.md'
           $commitSha = (git show -s --format=%H HEAD | Out-String).Trim()
           $commitShortSha = (git show -s --format=%h HEAD | Out-String).Trim()
           $commitDate = (git show -s --format=%cI HEAD | Out-String).Trim()
-          $commitMessage = (git show -s --format=%s HEAD | Out-String).Trim()
+
+          # Every commit since the last published nightly; just HEAD if that commit is unknown.
+          $range = @('-1', 'HEAD')
+          if ($env:LAST_NIGHTLY_SHA)
+          {
+              git rev-parse -q --verify "$($env:LAST_NIGHTLY_SHA)^{commit}" | Out-Null
+              if ($LASTEXITCODE -eq 0) { $range = @("$($env:LAST_NIGHTLY_SHA)..HEAD") }
+          }
+          $commitList = (git log --format="- [%h](https://github.com/${{ github.repository }}/commit/%H) %s" @range | Out-String).Trim()
           $updatedDate = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss UTC')
 
           @"
@@ -115,7 +168,9 @@ jobs:
 
           **Last updated:** $updatedDate
           **Source commit:** [$commitShortSha](https://github.com/${{ github.repository }}/commit/$commitSha)
-          **Commit message:** $commitMessage
+
+          **Changes since the last nightly:**
+          $commitList
 
           For the changelogs, please refer to [CHANGELOG.md](https://github.com/jimmyking9999999/CUCoreLib/blob/main/CHANGELOG.md).
           

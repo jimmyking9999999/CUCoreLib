@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using CUCoreLib.Data;
 using CUCoreLib.Patches;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace CUCoreLib.Registries
@@ -66,7 +67,6 @@ namespace CUCoreLib.Registries
 
             var collection = Get(body);
             foreach (var token in payloads) RestoreStatusToken(collection, token, true);
-            BodyFormulaPatches.ApplyJumpSpeedContribution(body);
         }
 
         internal static void RestoreLimbStatuses(Limb limb, JArray payloads)
@@ -104,6 +104,7 @@ namespace CUCoreLib.Registries
             foreach (var entry in EnumerateBodyStatuses(body))
             {
                 if (entry.Value == null || !TryCapture(entry.Value, out var payload)) continue;
+                if (StatusMetadata.TryCreate(entry.Key, out var meta) && meta.ClientAuthoritative) continue;
 
                 bodyStatuses.Add(new JObject
                 {
@@ -129,6 +130,7 @@ namespace CUCoreLib.Registries
                     foreach (var entry in EnumerateLimbStatuses(limb))
                     {
                         if (entry.Value == null || !TryCapture(entry.Value, out var payload)) continue;
+                        if (StatusMetadata.TryCreate(entry.Key, out var meta) && meta.ClientAuthoritative) continue;
 
                         limbStatuses.Add(new JObject
                         {
@@ -175,10 +177,7 @@ namespace CUCoreLib.Registries
 
             try
             {
-                var restored = (StatusBase)data.ToObject(metadata.StatusType);
-                if (restored == null) return;
-
-                collection.Set(metadata.StatusType, restored);
+                collection.Set(metadata.StatusType, data);
             }
             catch (Exception ex)
             {
@@ -192,7 +191,6 @@ namespace CUCoreLib.Registries
 
             var collection = Get(body);
             foreach (var token in payloads) ApplySnapshotToken(collection, token, true);
-            BodyFormulaPatches.ApplyJumpSpeedContribution(body);
         }
 
         private static void ApplyLimbSnapshot(Body body, JArray payloads)
@@ -243,21 +241,20 @@ namespace CUCoreLib.Registries
 
             var typeName = obj.Value<string>("type");
             var statusType = typeName == null ? null : Type.GetType(typeName, false);
+            StatusMetadata resolvedMeta;
             if (statusType == null)
             {
-                // Tolerate legacy tokens that only carry the registry key inside
-                // the inner envelope (e.g. when an older peer sent the payload
-                // without the outer per-slot wrapper): resolve it through the
-                // metadata index instead of a type name lookup.
                 var key = envelope.Value<string>("type");
-                if (key == null || !StatusMetadata.TryResolve(key, out var metadata)) return;
+                if (key == null || !StatusMetadata.TryResolve(key, out resolvedMeta)) return;
 
-                statusType = metadata.StatusType;
+                statusType = resolvedMeta.StatusType;
             }
-            else if (!StatusMetadata.TryCreate(statusType, out _))
+            else if (!StatusMetadata.TryCreate(statusType, out resolvedMeta))
             {
                 return;
             }
+
+            if (resolvedMeta != null && resolvedMeta.ClientAuthoritative) return;
 
             if (isBody && !typeof(BodyStatus).IsAssignableFrom(statusType)) return;
 
@@ -265,8 +262,7 @@ namespace CUCoreLib.Registries
 
             try
             {
-                var restored = (StatusBase)data.ToObject(statusType);
-                if (restored != null) collection.Set(statusType, restored);
+                collection.Set(statusType, data);
             }
             catch (Exception ex)
             {
@@ -275,17 +271,29 @@ namespace CUCoreLib.Registries
             }
         }
 
+        private static StatusBase RestoreStatusData(StatusBase status, Type type, JObject data)
+        {
+            var serializer = JsonSerializer.CreateDefault(new JsonSerializerSettings
+            {
+                ObjectCreationHandling = ObjectCreationHandling.Replace
+            });
+            if (status == null) return (StatusBase)data.ToObject(type, serializer);
+
+            using (var reader = data.CreateReader()) serializer.Populate(reader, status);
+            return status;
+        }
+
         internal sealed class BodyStatusCollection : IStatusCollection
         {
             private readonly Dictionary<Type, BodyStatus> _entries = new Dictionary<Type, BodyStatus>();
 
             internal IEnumerable<KeyValuePair<Type, BodyStatus>> Entries => _entries;
 
-            public void Set(Type type, StatusBase status)
+            public void Set(Type type, JObject data)
             {
-                if (type == null || status == null) return;
-
-                _entries[type] = (BodyStatus)status;
+                _entries.TryGetValue(type, out var status);
+                var restored = (BodyStatus)RestoreStatusData(status, type, data);
+                if (restored != null) _entries[type] = restored;
             }
 
             public TStatus Get<TStatus>() where TStatus : BodyStatus, new()
@@ -306,11 +314,11 @@ namespace CUCoreLib.Registries
 
             internal IEnumerable<KeyValuePair<Type, LimbStatus>> Entries => _entries;
 
-            public void Set(Type type, StatusBase status)
+            public void Set(Type type, JObject data)
             {
-                if (type == null || status == null) return;
-
-                _entries[type] = (LimbStatus)status;
+                _entries.TryGetValue(type, out var status);
+                var restored = (LimbStatus)RestoreStatusData(status, type, data);
+                if (restored != null) _entries[type] = restored;
             }
 
             public TStatus Get<TStatus>() where TStatus : LimbStatus, new()
@@ -327,7 +335,7 @@ namespace CUCoreLib.Registries
 
         internal interface IStatusCollection
         {
-            void Set(Type type, StatusBase status);
+            void Set(Type type, JObject data);
         }
 
         internal sealed class StatusMetadata
@@ -339,6 +347,7 @@ namespace CUCoreLib.Registries
 
             internal string Key;
             internal bool SaveEnabled;
+            internal bool ClientAuthoritative;
 
             internal Type StatusType;
 
@@ -357,7 +366,8 @@ namespace CUCoreLib.Registries
                 {
                     StatusType = type,
                     Key = key,
-                    SaveEnabled = options == null || options.SaveEnabled
+                    SaveEnabled = options == null || options.SaveEnabled,
+                    ClientAuthoritative = options != null && options.ClientAuthoritative
                 };
 
                 ByType[type] = metadata;
@@ -367,7 +377,36 @@ namespace CUCoreLib.Registries
 
             internal static bool TryResolve(string key, out StatusMetadata metadata)
             {
-                return ByKey.TryGetValue(key, out metadata);
+                if (ByKey.TryGetValue(key, out metadata)) return true;
+
+                foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    if (assembly.IsDynamic) continue;
+
+                    Type[] types;
+                    try
+                    {
+                        types = assembly.GetTypes();
+                    }
+                    catch (ReflectionTypeLoadException ex)
+                    {
+                        types = ex.Types;
+                    }
+
+                    foreach (var type in types)
+                    {
+                        if (type == null || type.IsAbstract || type.ContainsGenericParameters ||
+                            !typeof(StatusBase).IsAssignableFrom(type)) continue;
+
+                        if (TryCreate(type, out var candidate) && candidate.Key == key)
+                        {
+                            metadata = candidate;
+                            return true;
+                        }
+                    }
+                }
+
+                return false;
             }
         }
     }

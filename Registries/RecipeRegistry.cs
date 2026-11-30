@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
 using CUCoreLib.ContentReload;
 using CUCoreLib.Helpers;
@@ -32,6 +33,56 @@ namespace CUCoreLib.Registries
 
         private static int PendingHotReloadInjectedRecipeCount;
 
+        // per instance
+        private static readonly ConditionalWeakTable<Recipe, Func<bool>> UnlockConditions =
+            new ConditionalWeakTable<Recipe, Func<bool>>();
+
+        private static readonly HashSet<string> WarnedUnlockConditionKeys =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        private static bool HasUnlockConditions;
+
+        // Recipe key -> host recipe index,
+        private static Dictionary<string, int> HostRecipeIndices;
+
+        // Re-applied to every fresh recipe list, since SetUpRecipes rebuilds vanilla and custom recipes each run
+        private static readonly List<KeyValuePair<Func<Recipe, bool>, Action<Recipe>>> RecipeEdits =
+            new List<KeyValuePair<Func<Recipe, bool>, Action<Recipe>>>();
+
+        internal static void QueueRecipeEdit(Func<Recipe, bool> match, Action<Recipe> edit)
+        {
+            if (match == null || edit == null) return;
+
+            RecipeEdits.Add(new KeyValuePair<Func<Recipe, bool>, Action<Recipe>>(match, edit));
+
+            if (Recipes.recipes != null)
+                foreach (var recipe in Recipes.recipes.ToArray())
+                    ApplyRecipeEdit(recipe, match, edit);
+        }
+
+        internal static void ApplyRecipeEdits(IEnumerable<Recipe> recipes)
+        {
+            if (recipes == null || RecipeEdits.Count == 0) return;
+
+            foreach (var recipe in recipes.ToArray())
+            foreach (var entry in RecipeEdits.ToArray())
+                ApplyRecipeEdit(recipe, entry.Key, entry.Value);
+        }
+
+        private static void ApplyRecipeEdit(Recipe recipe, Func<Recipe, bool> match, Action<Recipe> edit)
+        {
+            if (recipe?.result == null) return;
+
+            try
+            {
+                if (match(recipe)) edit(recipe);
+            }
+            catch (Exception ex)
+            {
+                CUCoreLibPlugin.Log?.LogError($"Recipe edit for '{recipe.result.id}' failed: {ex}");
+            }
+        }
+
         public static void Register(Recipe recipe)
         {
             if (recipe?.result == null || string.IsNullOrWhiteSpace(recipe.result.id))
@@ -57,6 +108,48 @@ namespace CUCoreLib.Registries
             if (Recipes.recipes != null) InjectRegisteredRecipes();
         }
 
+        /// <summary>
+        /// Registers a recipe that stays hidden and uncraftable while <paramref name="isUnlocked"/> returns false.
+        /// The condition is checked on every crafting list refresh, on top of the vanilla INT visibility rule.
+        /// </summary>
+        public static void Register(Recipe recipe, Func<bool> isUnlocked)
+        {
+            SetUnlockCondition(recipe, isUnlocked);
+            Register(recipe);
+        }
+
+        /// <summary>
+        /// Attaches an unlock condition to a recipe instance (a template passed to <see cref="Register(Recipe)"/>,
+        /// or a live recipe inside <c>CUCoreUtils.EditRecipe</c>). Or, pass null to remove it.
+        /// </summary>
+        public static void SetUnlockCondition(Recipe recipe, Func<bool> isUnlocked)
+        {
+            if (recipe == null) return;
+
+            UnlockConditions.Remove(recipe);
+            if (isUnlocked == null) return;
+
+            UnlockConditions.Add(recipe, isUnlocked);
+            HasUnlockConditions = true;
+        }
+
+        internal static bool IsLocked(Recipe recipe)
+        {
+            if (!HasUnlockConditions || recipe == null ||
+                !UnlockConditions.TryGetValue(recipe, out var isUnlocked)) return false;
+
+            try
+            {
+                return !isUnlocked();
+            }
+            catch (Exception ex)
+            {
+                if (WarnedUnlockConditionKeys.Add(recipe.result?.id ?? string.Empty))
+                    CUCoreLibPlugin.Log?.LogError($"Unlock condition for recipe '{recipe.result?.id}' failed: {ex}");
+                return true;
+            }
+        }
+
         public static IDisposable BeginOwnerRegistration(string ownerId)
         {
             return RecipeOwners.BeginScope(ownerId);
@@ -75,8 +168,9 @@ namespace CUCoreLib.Registries
             if (recipe?.result == null) return string.Empty;
 
             var ingredientKey = BuildIngredientKey(recipe.items);
+            // The host and client can compare these keys across locales
             return
-                $"{recipe.result.id}|{recipe.result.amount}|{recipe.result.resultCondition}|{recipe.result.isLiquid}|{ingredientKey}";
+                $"{recipe.result.id}|{recipe.result.amount}|{recipe.result.resultCondition.ToString(CultureInfo.InvariantCulture)}|{recipe.result.isLiquid}|{ingredientKey}";
         }
 
         internal static bool InjectSingleRecipe(Recipe recipe)
@@ -96,10 +190,60 @@ namespace CUCoreLib.Registries
                 return false;
             }
 
+            var template = recipe;
+            recipe = CloneRecipe(recipe);
+            if (HasUnlockConditions && UnlockConditions.TryGetValue(template, out var isUnlocked))
+                UnlockConditions.Add(recipe, isUnlocked);
+
+            if (recipe.items != null)
+                foreach (var item in recipe.items)
+                {
+                    if (!string.IsNullOrEmpty(item.specificId))
+                        item.specific = true;
+
+                    item.ignoredId = recipe.isRepair ? string.Empty : recipe.result.id;
+                }
+
+            ApplyRecipeEdits(new[] { recipe });
+
             recipe.index = Recipes.recipes.Count;
             Recipes.recipes.Add(recipe);
             InjectedRecipeKeys.Add(recipeKey);
             return true;
+        }
+
+        // Inject a copy so per-run state (hasMadeBefore, specialKnown) resets each run like vanilla recipes
+        private static Recipe CloneRecipe(Recipe recipe)
+        {
+            var items = new List<RecipeItem>();
+            foreach (var item in recipe.items)
+                items.Add(new RecipeItem(item.minimumCondition)
+                {
+                    specific = item.specific,
+                    specificId = item.specificId,
+                    isLiquid = item.isLiquid,
+                    destroyItem = item.destroyItem,
+                    ignoredId = item.ignoredId,
+                    quality = item.quality == null ? null : new CraftingQuality(item.quality.id, item.quality.amount)
+                });
+
+            return new Recipe
+            {
+                INT = recipe.INT,
+                specialKnown = recipe.specialKnown,
+                hasMadeBefore = recipe.hasMadeBefore,
+                category = recipe.category,
+                isRepair = recipe.isRepair,
+                result = new RecipeResult
+                {
+                    id = recipe.result.id,
+                    isLiquid = recipe.result.isLiquid,
+                    amount = recipe.result.amount,
+                    resultCondition = recipe.result.resultCondition,
+                    dontDrainResultLiquid = recipe.result.dontDrainResultLiquid
+                },
+                items = items
+            };
         }
 
         internal static int InjectRegisteredRecipes()
@@ -118,7 +262,7 @@ namespace CUCoreLib.Registries
                 return added;
             }
 
-            CUCoreLibPlugin.Log?.LogInfo($"Recipes: Added {added} recipes.");
+            CUCoreLibPlugin.Log?.LogDebug($"Recipes: Added {added} recipes.");
 
             return added;
         }
@@ -325,9 +469,8 @@ namespace CUCoreLib.Registries
             if (isLiquid)
             {
                 if (LiquidRegistry.TryGetCustomInfo(id, out _)) return true;
-                return Liquids.Registry != null
-                    ? Liquids.Registry.ContainsKey(id)
-                    : deferVanillaValidation;
+                // Defer, for race conditions.
+                return (Liquids.Registry != null && Liquids.Registry.ContainsKey(id)) || deferVanillaValidation;
             }
 
             if (ItemRegistry.TryGetCustomInfo(id, out _)) return true;
@@ -361,7 +504,7 @@ namespace CUCoreLib.Registries
                     continue;
                 }
 
-                builder.Append(item.minimumCondition);
+                builder.Append(item.minimumCondition.ToString(CultureInfo.InvariantCulture));
                 builder.Append('|');
                 builder.Append(item.isLiquid ? 'L' : 'I');
                 builder.Append('|');
@@ -382,6 +525,44 @@ namespace CUCoreLib.Registries
         }
 
         // MP Sync for recipes
+        internal static JObject SerializeRecipe(Recipe recipe)
+        {
+            if (recipe?.result == null || string.IsNullOrWhiteSpace(recipe.result.id)) return null;
+
+            var items = new JArray();
+            if (recipe.items != null)
+                foreach (var item in recipe.items)
+                {
+                    if (item == null) continue;
+                    items.Add(new JObject
+                    {
+                        ["specificId"] = item.specificId ?? string.Empty,
+                        ["isLiquid"] = item.isLiquid,
+                        ["minimumCondition"] = item.minimumCondition,
+                        ["destroyItem"] = item.destroyItem,
+                        ["quality"] = NetworkSnapshotSerialization.WriteCraftingQualities(
+                            item.quality != null ? new[] { item.quality } : null)
+                    });
+                }
+
+            return new JObject
+            {
+                ["INT"] = recipe.INT,
+                ["specialKnown"] = recipe.specialKnown,
+                ["category"] = (int)recipe.category,
+                ["isRepair"] = recipe.isRepair,
+                ["result"] = new JObject
+                {
+                    ["id"] = recipe.result.id,
+                    ["isLiquid"] = recipe.result.isLiquid,
+                    ["amount"] = recipe.result.amount,
+                    ["resultCondition"] = recipe.result.resultCondition,
+                    ["dontDrainResultLiquid"] = recipe.result.dontDrainResultLiquid
+                },
+                ["items"] = items
+            };
+        }
+
         internal static JObject CaptureNetworkSnapshot()
         {
             var recipes = new JArray();
@@ -389,51 +570,59 @@ namespace CUCoreLib.Registries
             {
                 try
                 {
-                    if (recipe?.result == null || string.IsNullOrWhiteSpace(recipe.result.id)) continue;
-
-                    var items = new JArray();
-                    if (recipe.items != null)
-                        foreach (var item in recipe.items)
-                        {
-                            if (item == null) continue;
-                            items.Add(new JObject
-                            {
-                                ["specificId"] = item.specificId ?? string.Empty,
-                                ["isLiquid"] = item.isLiquid,
-                                ["minimumCondition"] = item.minimumCondition,
-                                ["destroyItem"] = item.destroyItem,
-                                ["quality"] = NetworkSnapshotSerialization.WriteCraftingQualities(
-                                    item.quality != null ? new[] { item.quality } : null)
-                            });
-                        }
-
-                    recipes.Add(new JObject
-                    {
-                        ["INT"] = recipe.INT,
-                        ["specialKnown"] = recipe.specialKnown,
-                        ["category"] = (int)recipe.category,
-                        ["isRepair"] = recipe.isRepair,
-                        ["result"] = new JObject
-                        {
-                            ["id"] = recipe.result.id,
-                            ["isLiquid"] = recipe.result.isLiquid,
-                            ["amount"] = recipe.result.amount,
-                            ["resultCondition"] = recipe.result.resultCondition,
-                            ["dontDrainResultLiquid"] = recipe.result.dontDrainResultLiquid
-                        },
-                        ["items"] = items
-                    });
+                    var serialized = SerializeRecipe(recipe);
+                    if (serialized != null) recipes.Add(serialized);
                 }
                 catch
                 {
                 }
             }
 
-            return new JObject { ["recipes"] = recipes };
+            // Together sends recipe indices when crafting, so clients need the host's full order to translate theirs
+
+            // TODO:
+            // Clients with additional mods (adding recipes) may have more recipes than the host, which should be okay for everything but the random() seeding for blueprints
+            // Probably worth fixing on krokmp's side instead
+            var order = new JArray();
+            if (Recipes.recipes != null)
+                foreach (var recipe in Recipes.recipes)
+                    order.Add(BuildRecipeKey(recipe));
+
+            return new JObject { ["recipes"] = recipes, ["order"] = order };
+        }
+
+        internal static void ClearHostRecipeOrder()
+        {
+            HostRecipeIndices = null;
+        }
+
+        internal static bool TryGetHostRecipeIndex(int localIndex, out ushort hostIndex)
+        {
+            hostIndex = 0;
+            var hostIndices = HostRecipeIndices;
+            if (hostIndices == null || Recipes.recipes == null || localIndex < 0 ||
+                localIndex >= Recipes.recipes.Count) return false;
+
+            hostIndex = hostIndices.TryGetValue(BuildRecipeKey(Recipes.recipes[localIndex]), out var index)
+                ? (ushort)index
+                : ushort.MaxValue;
+            return true;
         }
 
         internal static void ApplyNetworkSnapshot(JObject snapshot)
         {
+            if (snapshot?["order"] is JArray order)
+            {
+                var hostIndices = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                for (var i = 0; i < order.Count && i <= ushort.MaxValue; i++)
+                {
+                    var key = order[i]?.ToString();
+                    if (!string.IsNullOrEmpty(key) && !hostIndices.ContainsKey(key)) hostIndices[key] = i;
+                }
+
+                HostRecipeIndices = hostIndices;
+            }
+
             if (!(snapshot?["recipes"] is JArray recipes)) return;
 
             foreach (var token in recipes)

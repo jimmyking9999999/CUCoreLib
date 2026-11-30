@@ -22,6 +22,11 @@ namespace CUCoreLib.Registries
         internal static Dictionary<string, CustomItemInfo> RegisteredItems =
             new Dictionary<string, CustomItemInfo>(StringComparer.OrdinalIgnoreCase);
 
+        // Items that exist here only because a network snapshot registered them (no local mod registration).
+        // Said callbacks are leftovers from that snapshot and must not count as `local` on the next one
+        // T'was funny though
+        private static readonly HashSet<string> SnapshotOnlyIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         private static Sprite missingItemIcon;
 
         private static readonly Dictionary<string, List<Action<ItemInfo>>> VanillaItemEdits =
@@ -47,7 +52,13 @@ namespace CUCoreLib.Registries
                 "mushroomrope",
                 "mushroomropeend",
                 "sandvinehook",
-                "sandvinerope"
+                // Fullgame, we still got it in us...
+                "sandvinerope",
+                "guard",
+                "jackolantern",
+                "veinbottom",
+                "veinloop",
+                "veintop"
             };
 
         private static bool NetworkSpawnComponentsWarningLogged;
@@ -165,6 +176,7 @@ namespace CUCoreLib.Registries
             if (info == null) info = new CustomItemInfo();
 
             id = id.Trim();
+            SnapshotOnlyIds.Remove(id);
             info.ID = id;
             if (info.FractionalSpawnFrequency.HasValue)
                 info.FractionalSpawnFrequency = DropPoolRegistry.ValidateSpawnFrequency(id, info.FractionalSpawnFrequency.Value);
@@ -322,6 +334,9 @@ namespace CUCoreLib.Registries
                         ["dropPool"] = info.DropPool.HasValue
                             ? new JValue((ushort)info.DropPool.Value)
                             : JValue.CreateNull(),
+                        ["metamorphicDrop"] = info.MetamorphicDrop.HasValue
+                            ? new JValue(info.MetamorphicDrop.Value)
+                            : JValue.CreateNull(),
                         ["worldSpawnPerChunk"] = info.WorldSpawnPerChunk.HasValue
                             ? new JValue(info.WorldSpawnPerChunk.Value)
                             : JValue.CreateNull(),
@@ -406,6 +421,9 @@ namespace CUCoreLib.Registries
 
                     if (info.Gun != null) item["gun"] = CaptureGunProperties(info.Gun);
 
+                    var useEffects = DelegateEffectLifter.TryLift(info.useAction);
+                    if (useEffects != null) item["useEffects"] = useEffects;
+
                     if (info.qualities != null)
                         item["qualities"] = NetworkSnapshotSerialization.WriteCraftingQualities(info.qualities);
 
@@ -433,6 +451,8 @@ namespace CUCoreLib.Registries
                 {
                     // Snapshots carry data, not executable callbacks or local audio clips.
                     RegisteredItems.TryGetValue(id, out var localInfo);
+                    var hasLocal = localInfo != null && !SnapshotOnlyIds.Contains(id);
+                    if (!hasLocal) localInfo = null;
                     var localGun = localInfo?.Gun;
 
                     var info = new CustomItemInfo
@@ -476,6 +496,9 @@ namespace CUCoreLib.Registries
                     DropPool = obj["dropPool"]?.Type == JTokenType.Null
                         ? (DropPool?)null
                         : (DropPool?)obj.Value<ushort?>("dropPool"),
+                    MetamorphicDrop = obj["metamorphicDrop"]?.Type == JTokenType.Null
+                        ? (bool?)null
+                        : obj.Value<bool?>("metamorphicDrop"),
                     WorldSpawnPerChunk = obj["worldSpawnPerChunk"]?.Type == JTokenType.Null
                         ? (float?)null
                         : obj.Value<float?>("worldSpawnPerChunk"),
@@ -580,8 +603,17 @@ namespace CUCoreLib.Registries
                 if (obj["spawnComponents"] is JArray)
                     WarnIgnoredNetworkSpawnComponents();
 
+                // No mod, client
+                if (info.useAction == null && obj["useEffects"] is JArray useEffects)
+                    info.useAction = DelegateEffectLifter.BuildItemAction(useEffects);
+
                 // Recreate registry entries from the net request
                     Register(id, info);
+                    if (!hasLocal) SnapshotOnlyIds.Add(id);
+
+                    // Prevent streamed items from causing NREs if the mod is not installed (or if ^ doesn't work)
+                    if (info.useAction == null) info.usable = false;
+                    if (info.useLimbAction == null) info.usableOnLimb = false;
                 }
                 catch
                 {
@@ -1133,6 +1165,9 @@ namespace CUCoreLib.Registries
                         limb.pain -= useAmount * bandage.PainReduction;
                         limb.boneHealTimer -= useAmount * bandage.BoneHealTimerReduction;
                         limb.dislocationTimer -= useAmount * bandage.DislocationTimerReduction;
+                        if (bandage.MuscleHealAmount > 0f)
+                            CoUtils.instance.DoTimedOp("cucorelib_bandagemuscle" + limb.name,
+                                () => limb.muscleHealth += 1f, useAmount * bandage.MuscleHealAmount);
                     }, bandage.MinigameColor, limb), item);
 
                     if (bandage.CreateWrapSprite && !string.IsNullOrWhiteSpace(bandage.WrapSpritePath))
@@ -1184,7 +1219,16 @@ namespace CUCoreLib.Registries
                         metalMoreDamage = tool.MetalMoreDamage
                     };
 
+                    object PassState = null;
+                    if (tool.BeforeAttack != null && !tool.BeforeAttack(ref PassState, attack, body, item)) {
+                        return;
+                    }
+
                     if (body.Attack(attack, 0)) item.condition -= tool.ConditionLossOnHit;
+
+                    if (tool.AfterAttack != null) {
+                        tool.AfterAttack(ref PassState, attack, body, item);
+                    }
                 };
             }
 
@@ -1194,11 +1238,22 @@ namespace CUCoreLib.Registries
                 info.usable = true;
                 info.usableWithLMB = true;
                 info.tags = AddTag(info.tags, "gun");
+                GunProperties guninfo = info.Gun;
                 info.useAction = (body, item) =>
                 {
                     if (item == null) return;
                     var gun = item.GetComponent<GunScript>();
+
+                    object PassState = null;
+                    if (guninfo.BeforeAttack != null && !guninfo.BeforeAttack(ref PassState, gun, body, item)) {
+                        return;
+                    }
+
                     if (gun != null) gun.triggerPressed = true;
+
+                    if (guninfo.AfterAttack != null) {
+                        guninfo.AfterAttack(ref PassState, gun, body, item);
+                    }
                 };
             }
         }

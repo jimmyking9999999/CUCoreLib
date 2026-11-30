@@ -7,39 +7,106 @@ I figured that this would be nice to have, as to easily take a look at everythin
 
 **Fixes** refers to bugfixes that will not or are very unlikely to break your mod
 
-## v1.0.7 (Nightly)
+# v1.2 (Nightly)
 
 ### New Stuff!
 - Added `RecipeRegistry.EditVanillaRecipes(resultId, edit)` and `RecipeRegistry.EditVanillaRecipes(match, edit)` for modifying existing vanilla recipes in place.
 - Vanilla recipe edits now compose in queue order across result-ID and predicate targeting.
+- Added `CUCoreUtils.EditRecipe(resultId, edit)` and `CUCoreUtils.EditRecipes(match, edit)` to edit vanilla or custom recipes, and `RecipeRegistry.Register(recipe, isUnlocked)`, `CUCoreUtils.LockRecipe(resultId, isUnlocked)` and `RecipeRegistry.SetUnlockCondition(recipe, isUnlocked)` for hidden recipes (e.g. MERC scarf)
+- Added `BandageProperties.MuscleHealAmount` (default 0) for bandages that heal muscle over time, like the bruise kit
+- Added `CUCoreUtils.SetItemLight(item, light)` to change an item's light at runtime. `null` restores the registered `Light`
+- Added `CustomLiquidInfo.nondescriptDangerous`, which keeps a liquid out of non-descript cans. Defaults to `unobtainable`
+- Added `CustomBuildingEntityDefinition.RandomFlipVertical` (default false), the vertical version of `RandomFlip`
+- Added `CustomBuildingEntityDefinition.RigidbodyMass` (default 10) for buildings with `AddRigidbody2D`
+- Massive documentation enhancement/rewrite. yay!
+- New registry! New `WorldSettingsRegistry` for per-run world settings on the run-settings panel, woah.
+- You can now prevent setting sync via ModOptionDefinition's `.LocalOnly()` 
+- (Experimental!) Item `useAction` and liquid `onDrink`/`onHealthUse`/`onApplyToLimb`/`onInject` callbacks are now translated into data for multiplayer players without your mod, so most food, drinks, liquids and melee weapons work now.
+- Some currently supported scripts include: `if`/`else` flow control, number fields, public game methods on the body/item/their game components (e.g. `body.Eat`, `body.Attack(new AttackInfo{...})`, `GetOrAddComponent<Painkillers>()`), `Mathf`, `Random`, sprite swaps (CUCoreUtils), `Sound.Play`.
+- NOTE: Loops and calls into your own mod's code will not work, those items stay unusable for them as before
 
 ### Changes
-- (WIP)
+-  !! Custom recipes are now injected as fresh copies each run, matching vanilla !! 
+- This means that runtime recipe mutations no longer persist across runs, BUT do not instantly apply its changes
+- Editing the `Recipe` you registered or `Recipes.recipes` directly (e.g. `recipe.INT = 0`) no longer applies. Use `CUCoreUtils.EditRecipe` instead!
+- `ModOptionDefinition.Keybind` settings are now local-only by default. Whoops...
+- Structures are batched rather then using `WorldGeneration.SetBlock`, which increases speeds up to 20x, but prevents chunk redraws between the first and last.
 
 ### Fixes
-- (WIP)
+- Added `FractionalSpawnFrequency = 0.2f`, as a field (with priority over SpawnFrequency)
+- `Tool`/`Gun` delegates are no longer serialized into the multiplayer item snapshot (whoops!)
+- Liquid IDs are now checked when recipes are injected, like item IDs. This should prevent recipe race conditions for some select mods that are alphanumerically before the letter `C`
+- Registered structures now place their blocks much faster, as they no longer redraw a whole chunk per block
 
-## v1.0.6 (Stable)
+
+# v1.1 (Stable. Fullgame! Yay!)
+- Note: v1.1 is the last release that promises Demo support, so new changes or APIs added after this update (v1.2 or higher) can break on a Demo install
+
+### New Stuff!
+- In lieu of adding a bunch of other changelogs, "Full steam release support".
+- Updated Assembly-CSharp.dll reference to fullgame ver ^
+- Added `.ase`/`.aseprite` file extension support
+- Added an `isCheat` overload for `ConsoleCommandRegistry.Register()`
+- Added `CustomItemInfo.MetamorphicDrop` and `DropPool.MetamorphicCrystal` Defaults to the `!unobtainable` flag
+
+### Changes
+- Full, er, steam release support. See https://cucorelib.jimmyking.dev/docs/full-game-transition/ for more information on migrating your mods!
+
+### Fixes
+- Fixed structure backgrounds desyncing in multiplayer
+- 'Reset to default' on a mod's settings tab now only resets that tab's options instead of every setting
+- Strengthened `SaveSystem.TryLoadGame` 
+- Custom tile and liquid tile injection/generation failures no longer abort world generation in select cases
+- Saved item ids that cannot be resolved (missing or outdated owning mod) are now warned about in the BepInEx log, not only by the vanilla in-game alert
+- Updated `floodfill` / `settile` autofill
+- Other things I may have missed for the fullgame, note v1.0.7.2/v1.0.6 still works (CCL was developed with the fullgame in mind since v1.0.5 after all -w-)
+
+# v1.0.7.2
+### New Stuff!
+- Added `CustomLiquidTileInfo.Texture` and `Opacity` for room-lit custom liquid surfaces from images
+- Added client-authoritative attribute field for statuses (Thanks, ovoid_ovvie!)
+- Implement Apply() and ApplyAbsolute() for networking status sync
+- Text option for settings
+- .cfg options are automatically appended to your mod options menu, if there are no collisions
+- ^ reverted this for now
+
+### Changes
+- Custom liquid containers with `scaleWeightWithCondition` scale to `0.1u` at 0% condition
+- CCLBody overhaul (Thanks, @MCPO-Spartan-117)
+- Updated to **Together v5.1.4** (multiplayer), for crafting compatibility additions.
+- Structure `spawnCounts` increased to 12 entries
+
+### Fixes
+- Updated compatibility with MP's traders
+- Fixed multiplayer crafting for recipes streamed from the host, the client now translates its recipe index to the host's one
+- The settings window now shifts left when a mod adds a custom settings sidebar, so the window + sidebar pair stays centred
+- Skipped patching vanilla recipes in MP for CCL, which should help compatibility (and for the future mp update)
+- Optimized liquid tile rendering 
+- Fixed saved body and limb statuses being skipped before their first access upon game restore (I am very smart)
+
+
+## v1.0.6
 
 ### New Stuff!
 - Multiplayer snapshots now sync custom locale strings and recipes, and supports v5
-- It is time. (for fullgame preperations)
+- It is time. (for fullgame preparations)
 
 ### Changes
-- Multiplayer support now targets **Together v5.0.0** (plugin GUID `CasualtiesMP`). KrokMP 4.0.1 and 4.1.2 support has been deprecated. (If you need v4 support, you'll need to download CUCoreLib `v1.0.5` - mods written with cucorelib's api should still work!)
+- Multiplayer support now targets **Together v5.0.0** (plugin GUID `CasualtiesMP`). KrokMP 4.0.1 and 4.1.2 support has been deprecated. (If you need v4 support, you'll need to download CUCoreLib `v1.0.5` - mods written with CUCoreLib's api should still work!)
 - Custom building and custom liquid save data now carries the layer it was captured on (for saving + loading, in case the layer changes)
 
 ### Fixes
 - Multiplayer liquid sync now uses the host's liquid ordering, if possible
+- Fixed entire mod crashing when referencing invalid mod ID as dependency
 
-## v1.0.5 (MPV4 LTS)
+## v1.0.5 
 
 ### New Stuff!
 - Added `CustomItemInfo.scaleConditionToward` to choose the weight to scale to. E.g. you can now have something that goes up in weight when lower condition
 - Added `CUCoreUtils.GetLastDialogue(...)` for checking the last dialogue ID or selected text.
 - Added `DamagePlayerOnImpact` for `AddRigidbody2D` buildingEntites
 - `setbodyfield` and `setlimbfield` can now change fields on attached CUCoreLib statuses with `StatusType.Field`. (I.e. ToxicStatuses.Toxicity)
-- Added `CUCoreUtils.CheckModVersion("com.example.mymod");` for automated-ish version checking, see [https://cucorelib.web.app/docs/utils/](https://cucorelib.web.app/docs/utils/) for more info
+- Added `CUCoreUtils.CheckModVersion("com.example.mymod");` for automated-ish version checking, see [https://cucorelib.jimmyking.dev/docs/utils/](https://cucorelib.jimmyking.dev/docs/utils/) for more info
 - `SpawnFrequency` now has a float overload! Pass fractions such as `1.5f`, `0.01f`, or `12.42f` through the new overload for a chance to spawn more (or less) entires of your item into the lootpool (Thanks, @Jetfire).
 - `createLocale` now accepts an optional mod GUID, e.g. `createLocale net.Jimmyking.netdescents`
 - Locale files can now be scoped per mod with the `{LangCode}-{modGuid}.json` naming scheme (e.g. `EN-net.Jimmyking.netdescents.json`), both as embedded resources/loose files, to avoid locale conflict. 
@@ -52,7 +119,7 @@ I figured that this would be nice to have, as to easily take a look at everythin
 ### Changes
 - I guess the mod's v1.0.5 now? I pushed a hotfix, but that had the v1.0.5 version. I guess the stable is v1.0.5 now and next nightly is v1.0.6 then :p
 - Moodle queues now default to .5s refresh (this matches vanilla, so it should fix mismatched animations)
-- Explicit MP support for buildingEntites, tiles. Note this might break for people using v1.0.4/1.0.5 <-> v1.0.6 in terms of crossplay
+- Explicit MP support for buildingEntities, tiles. Note this might break for people using v1.0.4/1.0.5 <-> v1.0.6 in terms of crossplay
 - Custom buildings (and items) no longer stick around between scene changes in certain cases. This shouldn't (?) break your mods, but do tell me if it does
 - Dropped the KrokMP v3 compat backfill, surely there's no one using v3 nowadays
 
@@ -65,7 +132,7 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Fixed custom battery charge resetting (Thanks, MCPO-Spartan-117!)
 - ""Fixed"" large amounts of data being truncated when sending over multiplayer requests
 - Fixed `AddRigidbody2D` (t'was a layer issue)
-- Fixed modded buildingEntites ignoring locale overlays for buildingEntites
+- Fixed modded buildingEntities ignoring locale overlays for buildingEntities
 - Reworked settings UI
 - `setbodyfield` and `setlimbfield` now autofill custom statuses too
 - Fixed liquidStack<> containers from always spawning at 100%
@@ -103,13 +170,13 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - It feels kinda weird making QoL changelogs in here, but the reason that one hasn't gotten any updates is since it's tied to mpv5, (which is in its early playtest phase) and I really don't want to navigate my tangled version control to handpick the features and remove v5 support. Guuuh.
 - `LightProperties` supports local `Rotation` (light rotation), `Offset` (light offset), and `FalloffIntensity` (harshness/softness)
 - Added optional sync between `ModOptionsRegistry` settings and manually bound BepInEx config entries when they share the same namespaced ID or key suffix
-- Added `CCLBody` for formula-owned vanilla `Body` fields such as blood pressure and encumberance values, so mods can inject simple per-mod contributions without writing their own Harmony patches.
+- Added `CCLBody` for formula-owned vanilla `Body` fields such as blood pressure and encumbrance values, so mods can inject simple per-mod contributions without writing their own Harmony patches.
 - ^ do send suggestions for more body fields that might want to be added!
 - `StatusMoodleDefinition` can now carry a direct sprite icon instead of requiring a pre-existing vanilla icon ID.
 - Tiles? Liquids? Why not both? Added early liquid tile support
 - Liquid registration now has an onuse field and inject field that can be used in place of the item
 - Removed the watermark, except it wasn't there in the first place and didn't even work, erm...
-- QoL Unknown-multiplayer-CUCorelib compatibility patch, may or may not work
+- QoL Unknown-multiplayer-CUCoreLib compatibility patch, may or may not work
 - Custom tile drops are no longer tied to KrokMP compatibility (yeah.)
 - Settings menu description fixes
 - Fixed a startup `InvalidProgramException`, affecting only a few people (?)
@@ -201,7 +268,7 @@ I figured that this would be nice to have, as to easily take a look at everythin
 ## v1.0.1 
 
 ### New stuff!
-- Hot reload! See https://cucorelib.web.app/docs/debug-testing for more details
+- Hot reload! See https://cucorelib.jimmyking.dev/docs/debug-testing for more details
 - ^ You can now develop your mod without needing to close the game at all! (for basic functionality)
 - Automatic sandbox/debug world config
 - Version checker

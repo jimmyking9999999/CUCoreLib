@@ -4,8 +4,10 @@ using System.Linq;
 using System.Reflection;
 using BepInEx.Bootstrap;
 using CUCoreLib.ContentReload;
+using CUCoreLib.Patches;
 using CUCoreLib.Registries;
 using Newtonsoft.Json.Linq;
+using UnityEngine;
 
 namespace CUCoreLib.Networking
 {
@@ -13,6 +15,7 @@ namespace CUCoreLib.Networking
     {
         private const string CustomPlayerDataChannel = "cucorelib.playerdata.get";
         private const string CustomPlayerLimbDataChannel = "cucorelib.playerdata.limbs.get";
+        private const string BodyFieldChannel = "cucorelib.bodyfield.apply";
         private const string NetPlayerTypeName = "Together.ScavPlayer";
         private const string KrokMpPluginGuid = "CasualtiesMP";
 
@@ -74,6 +77,16 @@ namespace CUCoreLib.Networking
         private static MemberInfo _playerBodyMember;
         private static FieldInfo _netPlayerBodyField;
         private static bool _playerDataHandlersRegistered;
+        private static bool _bodyFieldHandlersRegistered;
+        private static readonly Dictionary<string, FieldInfo> BodyFieldCache =
+            new Dictionary<string, FieldInfo>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, FieldInfo> LimbFieldCache =
+            new Dictionary<string, FieldInfo>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, FieldInfo> BodyBoolFieldCache =
+            new Dictionary<string, FieldInfo>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, FieldInfo> LimbBoolFieldCache =
+            new Dictionary<string, FieldInfo>(StringComparer.Ordinal);
+        private static FieldInfo _limbBodyField;
 
         public static bool IsAvailable => MultiplayerBridge.IsAvailable;
         public static bool IsRunning => MultiplayerBridge.IsRunning;
@@ -300,6 +313,7 @@ namespace CUCoreLib.Networking
                 "Multiplayer registration is excluded from strict content reload.");
             MultiplayerSyncRegistry.RegisterBuiltIns();
             RegisterCustomPlayerDataHandlers();
+            RegisterBodyFieldHandlers();
         }
 
         public static JObject GetCustomPlayerData(uint clientId)
@@ -363,6 +377,281 @@ namespace CUCoreLib.Networking
                 var clientId = payload?.Value<uint?>("clientId") ?? 0u;
                 return GetCustomPlayerLimbData(clientId);
             });
+        }
+
+        public static bool ApplyAbsolute(Body body, string field, float value)
+        {
+            if (body == null || string.IsNullOrWhiteSpace(field)) return false;
+
+            var name = field.Trim();
+
+            if (!IsClient || IsServer)
+                return ApplyBodyField(body, name, value, false);
+
+            RegisterBodyFieldHandlers();
+            return SendBodyFieldRequest("body", name, "set", value, 0);
+        }
+
+        public static bool Apply(Body body, string field, float delta)
+        {
+            if (body == null || string.IsNullOrWhiteSpace(field)) return false;
+
+            var name = field.Trim();
+
+            if (!IsClient || IsServer)
+                return ApplyBodyField(body, name, delta, true);
+
+            RegisterBodyFieldHandlers();
+            return SendBodyFieldRequest("body", name, "add", delta, 0);
+        }
+
+        public static bool ApplyAbsolute(Limb limb, string field, float value)
+        {
+            if (limb == null || string.IsNullOrWhiteSpace(field)) return false;
+
+            var name = field.Trim();
+            var limbIndex = GetLimbIndex(limb);
+            if (limbIndex < 0) return false;
+
+            if (!IsClient || IsServer)
+                return ApplyLimbField(limb, name, value, false);
+
+            RegisterBodyFieldHandlers();
+            return SendBodyFieldRequest("limb", name, "set", value, limbIndex);
+        }
+
+        public static bool Apply(Limb limb, string field, float delta)
+        {
+            if (limb == null || string.IsNullOrWhiteSpace(field)) return false;
+
+            var name = field.Trim();
+            var limbIndex = GetLimbIndex(limb);
+            if (limbIndex < 0) return false;
+
+            if (!IsClient || IsServer)
+                return ApplyLimbField(limb, name, delta, true);
+
+            RegisterBodyFieldHandlers();
+            return SendBodyFieldRequest("limb", name, "add", delta, limbIndex);
+        }
+
+        public static bool ApplyAbsolute(Body body, string field, bool value)
+        {
+            if (body == null || string.IsNullOrWhiteSpace(field)) return false;
+
+            var name = field.Trim();
+
+            if (!IsClient || IsServer)
+                return ApplyBodyBoolField(body, name, value);
+
+            RegisterBodyFieldHandlers();
+            return SendBodyBoolFieldRequest("body", name, value, 0);
+        }
+
+        public static bool Apply(Body body, string field, bool value)
+        {
+            return ApplyAbsolute(body, field, value);
+        }
+
+        public static bool ApplyAbsolute(Limb limb, string field, bool value)
+        {
+            if (limb == null || string.IsNullOrWhiteSpace(field)) return false;
+
+            var name = field.Trim();
+            var limbIndex = GetLimbIndex(limb);
+            if (limbIndex < 0) return false;
+
+            if (!IsClient || IsServer)
+                return ApplyLimbBoolField(limb, name, value);
+
+            RegisterBodyFieldHandlers();
+            return SendBodyBoolFieldRequest("limb", name, value, limbIndex);
+        }
+
+        public static bool Apply(Limb limb, string field, bool value)
+        {
+            return ApplyAbsolute(limb, field, value);
+        }
+
+        internal static void RegisterBodyFieldHandlers()
+        {
+            ContentReloadSession.AssertNotActive("MultiplayerApi.RegisterBodyFieldHandlers()",
+                "Multiplayer registration is excluded from strict content reload.");
+
+            if (_bodyFieldHandlersRegistered) return;
+
+            _bodyFieldHandlersRegistered = true;
+            MultiplayerBridge.RegisterServerHandler(BodyFieldChannel, HandleBodyFieldRequest);
+        }
+
+        private static JToken HandleBodyFieldRequest(uint senderClientId, JToken payload)
+        {
+            var targetKind = payload?.Value<string>("target");
+            var field = payload?.Value<string>("field")?.Trim();
+            var mode = payload?.Value<string>("mode");
+            var limbIndex = payload?.Value<int?>("limbIndex") ?? -1;
+
+            if (!TryGetBodyFromClientId(senderClientId, out var body))
+                return new JObject { ["success"] = false };
+
+            bool success;
+            if (string.Equals(mode, "setbool", StringComparison.Ordinal))
+            {
+                var boolValue = payload?.Value<bool?>("boolValue") ?? false;
+                if (string.Equals(targetKind, "limb", StringComparison.Ordinal)
+                    && limbIndex >= 0 && body.limbs != null && limbIndex < body.limbs.Length)
+                    success = ApplyLimbBoolField(body.limbs[limbIndex], field, boolValue);
+                else
+                    success = ApplyBodyBoolField(body, field, boolValue);
+            }
+            else
+            {
+                var value = payload?.Value<float?>("value") ?? 0f;
+                var isDelta = string.Equals(mode, "add", StringComparison.Ordinal);
+                if (string.Equals(targetKind, "limb", StringComparison.Ordinal)
+                    && limbIndex >= 0 && body.limbs != null && limbIndex < body.limbs.Length)
+                    success = ApplyLimbField(body.limbs[limbIndex], field, value, isDelta);
+                else
+                    success = ApplyBodyField(body, field, value, isDelta);
+            }
+
+            return new JObject { ["success"] = success };
+        }
+
+        private static bool SendBodyFieldRequest(string target, string field, string mode, float value, int limbIndex)
+        {
+            return SendToServer(BodyFieldChannel, new JObject
+            {
+                ["target"] = target,
+                ["field"] = field,
+                ["mode"] = mode,
+                ["value"] = value,
+                ["limbIndex"] = limbIndex
+            });
+        }
+
+        private static bool SendBodyBoolFieldRequest(string target, string field, bool value, int limbIndex)
+        {
+            return SendToServer(BodyFieldChannel, new JObject
+            {
+                ["target"] = target,
+                ["field"] = field,
+                ["mode"] = "setbool",
+                ["boolValue"] = value,
+                ["limbIndex"] = limbIndex
+            });
+        }
+
+        private static bool ApplyBodyField(Body body, string field, float value, bool isDelta)
+        {
+            if (string.IsNullOrWhiteSpace(field)) return false;
+
+            var fieldInfo = ResolveBodyField(field);
+            if (fieldInfo == null) return false;
+
+            if (isDelta)
+                value += (float)fieldInfo.GetValue(body);
+
+            fieldInfo.SetValue(body, value);
+            return true;
+        }
+
+        private static bool ApplyLimbField(Limb limb, string field, float value, bool isDelta)
+        {
+            if (string.IsNullOrWhiteSpace(field)) return false;
+
+            var fieldInfo = ResolveLimbField(field);
+            if (fieldInfo == null) return false;
+
+            if (isDelta)
+                value += (float)fieldInfo.GetValue(limb);
+
+            fieldInfo.SetValue(limb, value);
+            return true;
+        }
+
+        private static bool ApplyBodyBoolField(Body body, string field, bool value)
+        {
+            if (string.IsNullOrWhiteSpace(field)) return false;
+
+            var fieldInfo = ResolveBodyBoolField(field);
+            if (fieldInfo == null) return false;
+
+            fieldInfo.SetValue(body, value);
+            return true;
+        }
+
+        private static bool ApplyLimbBoolField(Limb limb, string field, bool value)
+        {
+            if (string.IsNullOrWhiteSpace(field)) return false;
+
+            var fieldInfo = ResolveLimbBoolField(field);
+            if (fieldInfo == null) return false;
+
+            fieldInfo.SetValue(limb, value);
+            return true;
+        }
+
+        private static FieldInfo ResolveBodyField(string name)
+        {
+            if (BodyFieldCache.TryGetValue(name, out var cached)) return cached;
+
+            var field = typeof(Body).GetField(name, BindingFlags.Public | BindingFlags.Instance);
+            if (field != null && field.FieldType != typeof(float)) field = null;
+
+            BodyFieldCache[name] = field;
+            return field;
+        }
+
+        private static FieldInfo ResolveLimbField(string name)
+        {
+            if (LimbFieldCache.TryGetValue(name, out var cached)) return cached;
+
+            var field = typeof(Limb).GetField(name, BindingFlags.Public | BindingFlags.Instance);
+            if (field != null && field.FieldType != typeof(float)) field = null;
+
+            LimbFieldCache[name] = field;
+            return field;
+        }
+
+        private static FieldInfo ResolveBodyBoolField(string name)
+        {
+            if (BodyBoolFieldCache.TryGetValue(name, out var cached)) return cached;
+
+            var field = typeof(Body).GetField(name, BindingFlags.Public | BindingFlags.Instance);
+            if (field != null && field.FieldType != typeof(bool)) field = null;
+
+            BodyBoolFieldCache[name] = field;
+            return field;
+        }
+
+        private static FieldInfo ResolveLimbBoolField(string name)
+        {
+            if (LimbBoolFieldCache.TryGetValue(name, out var cached)) return cached;
+
+            var field = typeof(Limb).GetField(name, BindingFlags.Public | BindingFlags.Instance);
+            if (field != null && field.FieldType != typeof(bool)) field = null;
+
+            LimbBoolFieldCache[name] = field;
+            return field;
+        }
+
+        private static int GetLimbIndex(Limb limb)
+        {
+            if (limb == null) return -1;
+
+            if (_limbBodyField == null)
+                _limbBodyField = typeof(Limb).GetField("body", BindingFlags.Public | BindingFlags.Instance);
+
+            var body = _limbBodyField?.GetValue(limb) as Body;
+            if (body?.limbs == null) return -1;
+
+            for (var i = 0; i < body.limbs.Length; i++)
+            {
+                if (body.limbs[i] == limb) return i;
+            }
+
+            return -1;
         }
 
         public static bool TryGetLocalBody(out Body body)

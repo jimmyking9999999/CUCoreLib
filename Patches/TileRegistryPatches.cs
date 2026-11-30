@@ -1,3 +1,5 @@
+using System;
+using System.Collections;
 using CUCoreLib.Networking;
 using CUCoreLib.Registries;
 using HarmonyLib;
@@ -8,18 +10,54 @@ namespace CUCoreLib.Patches
     [HarmonyPatch]
     internal static class TileRegistryPatches
     {
+        private static bool _generatingTerrain;
+        private static bool _generatedTileOres;
+
+        [HarmonyPatch(typeof(WorldGeneration), "WorldGenerateTerrain")]
+        [HarmonyPostfix]
+        private static IEnumerator TrackTerrainGeneration(IEnumerator __result)
+        {
+            _generatingTerrain = true;
+            _generatedTileOres = false;
+            try
+            {
+                while (__result.MoveNext()) yield return __result.Current;
+            }
+            finally
+            {
+                _generatingTerrain = false;
+            }
+        }
+
         [HarmonyPatch(typeof(WorldGeneration), "Awake")]
         [HarmonyPostfix]
         private static void InjectCustomTiles(WorldGeneration __instance)
         {
-            TileRegistry.InjectRegisteredTiles(__instance);
+            try
+            {
+                TileRegistry.InjectRegisteredTiles(__instance);
+            }
+            catch (Exception ex)
+            {
+                CUCoreLibPlugin.Log?.LogError("CUCoreLib failed to inject custom tiles...\n" + ex);
+            }
         }
 
         [HarmonyPatch(typeof(WorldGeneration), "GenerateOres")]
         [HarmonyPostfix]
         private static void GenerateRegisteredTileOres(WorldGeneration __instance)
         {
-            TileRegistry.GenerateWorldTiles(__instance);
+            if (_generatingTerrain && _generatedTileOres) return;
+            _generatedTileOres = true;
+
+            try
+            {
+                TileRegistry.GenerateWorldTiles(__instance);
+            }
+            catch (Exception ex)
+            {
+                CUCoreLibPlugin.Log?.LogError("CUCoreLib failed to generate custom tile ores...\n" + ex);
+            }
         }
 
         [HarmonyPatch(typeof(WorldGeneration), nameof(WorldGeneration.GetBlockInfo))]

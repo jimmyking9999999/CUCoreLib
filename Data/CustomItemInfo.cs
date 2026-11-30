@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace CUCoreLib.Data
@@ -34,7 +35,9 @@ namespace CUCoreLib.Data
         public Dictionary<string, object> CustomData = new Dictionary<string, object>();
 
         /// <summary>
-        /// Weight at zero condition when <see cref="ItemInfo.scaleWeightWithCondition"/> is enabled. Defaults to <c>0f</c>.
+        /// Weight at zero condition when <see cref="ItemInfo.scaleWeightWithCondition"/> is enabled. Defaults to <c>0f</c>,
+        /// except for liquid containers (capacity or default contents set), which fall back to vanilla's <c>0.1f</c>
+        /// empty-container weight. Set a non-zero value to override for any item.
         /// </summary>
         public float scaleConditionToward;
 
@@ -74,6 +77,14 @@ namespace CUCoreLib.Data
         public DropPool? DropPool;
 
         /// <summary>
+        /// Whether a metamorphic crystal can drop this item. Leave null to default to true, except for items
+        /// whose <see cref="ItemInfo.category"/> is "unobtainable", which default to false. Setting
+        /// <see cref="DropPool"/> with <see cref="Data.DropPool.MetamorphicCrystal"/> (or <see cref="Data.DropPool.All"/>)
+        /// forces the item to drop regardless of this value.
+        /// </summary>
+        public bool? MetamorphicDrop;
+
+        /// <summary>
         /// Optional loose worldgen spawns per chunk.
         /// </summary>
         public float? WorldSpawnPerChunk;
@@ -100,11 +111,14 @@ namespace CUCoreLib.Data
         public List<string> SpawnComponents = new List<string>();
 
         /// <summary>
-        /// Integer pool-entry weight. Use ItemRegistry.Register's float overload for fractional entries per generation.
+        /// Integer pool-entry weight. Use <see cref="FractionalSpawnFrequency"/> for fractional entries per generation.
         /// </summary>
         public int SpawnFrequency = 1;
 
-        internal float? FractionalSpawnFrequency;
+        /// <summary>
+        /// Fractional pool-entry weight (e.g. 0.2f), rounded once per pool each world generation. Overrides <see cref="SpawnFrequency"/> when set.
+        /// </summary>
+        public float? FractionalSpawnFrequency;
 
         /// <summary>
         /// Legacy sprite scale multiplier applied to the held/inventory visuals. Don't use this, use <see cref="SpriteScaleDimensions"/> instead.
@@ -702,6 +716,46 @@ namespace CUCoreLib.Data
         /// Tool condition/battery lost per successful hit.
         /// </summary>
         public float ConditionLossOnHit = 0.02f;
+
+        /// <param name = "PassState">
+        /// A object reference(T**) to send to a AfterAttackDele delegate.
+        /// </param>
+        /// <param name = "attackinfo">
+        /// The AttackInfo class that Tool uses, this resets.
+        /// </param>
+        /// <param name = "body">
+        /// The player that the item belongs to.
+        /// </param>
+        /// <param name = "item">
+        /// The item that Tool belongs to.
+        /// </param>
+        /// <returns>
+        /// Boolean that determines if the rest of `Tool::useAction` runs.
+        /// </returns>
+        public delegate bool BeforeAttackDele(ref object PassState, AttackInfo attackinfo, Body body, Item item);
+        /// <param name = "PassState">
+        /// A object reference(T**) from a BeforeAttackDele delegate.
+        /// </param>
+        // Warns about undocumented args.
+        #pragma warning disable CS1573
+        public delegate void AfterAttackDele(ref object PassState, AttackInfo attackinfo, Body body, Item item);
+        #pragma warning restore CS1573
+
+        /// <summary>
+        /// A boolean function that is called before the attack happens.
+        /// </summary>
+        /// <remarks>
+        /// Exists because some people would rather write a harmony prefix to change the damage of the attack rather than use `ItemInfo::useAction` directly with `Body::Attack` in a if statement,<br/>
+        /// if you are reading this, you now know there is a better way of doing this and may now instead use that instead of making two plus one functions to do the same thing.
+        /// </remarks>
+        [JsonIgnore]
+        public BeforeAttackDele BeforeAttack = null;
+
+        /// <summary>
+        /// A void function that is called after the attack happens.
+        /// </summary>
+        [JsonIgnore]
+        public AfterAttackDele AfterAttack = null;
     }
 
     /// <summary>
@@ -768,6 +822,42 @@ namespace CUCoreLib.Data
         /// Local offset for the vanilla muzzle-particle transform.
         /// </summary>
         public Vector2? MuzzleOffset;
+
+        /// <param name = "PassState">
+        /// A object reference(T**) to send to a AfterAttackDele delegate.
+        /// </param>
+        /// <param name = "guninfo">
+        /// The GunScript that Gun uses, this doesn't reset.
+        /// </param>
+        /// <param name = "body">
+        /// The player that the item belongs to.
+        /// </param>
+        /// <param name = "item">
+        /// The item that Gun belongs to.
+        /// </param>
+        /// <returns>
+        /// Boolean that determines if the rest of `Gun::useAction` runs.
+        /// </returns>
+        public delegate bool BeforeAttackDele(ref object PassState, GunScript guninfo, Body body, Item item);
+        /// <param name = "PassState">
+        /// A object reference(T**) from a BeforeAttackDele delegate.
+        /// </param>
+        // Warns about undocumented args.
+        #pragma warning disable CS1573
+        public delegate void AfterAttackDele(ref object PassState, GunScript guninfo, Body body, Item item);
+        #pragma warning restore CS1573
+
+        /// <summary>
+        /// A boolean function that is called before the gunshot happens.
+        /// </summary>
+        [JsonIgnore]
+        public BeforeAttackDele BeforeAttack = null;
+
+        /// <summary>
+        /// A void function that is called after the gunshot happens.
+        /// </summary>
+        [JsonIgnore]
+        public AfterAttackDele AfterAttack = null;
     }
 
     /// <summary>
@@ -805,6 +895,11 @@ namespace CUCoreLib.Data
         /// Dislocation timer reduction applied by the bandage. Flat.
         /// </summary>
         public float DislocationTimerReduction = 5f;
+
+        /// <summary>
+        /// Muscle healing applied by the bandage, at 1 muscle health per second (like the vanilla bruise kit, which uses 140). Flat. 0 = no muscle healing.
+        /// </summary>
+        public float MuscleHealAmount = 0f;
 
         /// <summary>
         /// Minigame color used by the bandaging UI's bandage.

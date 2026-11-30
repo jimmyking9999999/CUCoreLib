@@ -9,6 +9,7 @@ using System.Reflection;
 using BepInEx.Bootstrap;
 using CUCoreLib.ContentReload;
 using CUCoreLib.Helpers;
+using CUCoreLib.Networking;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -21,6 +22,7 @@ namespace CUCoreLib.Registries
         private const int SupportedSchemaVersion = 4;
         private const int LegacySchemaVersion = 2;
         private const int SpawnDepthCount = 5;
+        private const int MaxSpawnDepthCount = 12;
         private const int NonOverlapPlacementMaxAttempts = 24;
         private const int LargeStructureCellWarningThreshold = 4096;
         private const int LargeSpawnCountWarningThreshold = 40;
@@ -132,6 +134,24 @@ namespace CUCoreLib.Registries
             return RegisteredDefinitions.Keys.OrderBy(key => key, StringComparer.OrdinalIgnoreCase).ToArray();
         }
 
+        internal static void RemapTileIndices(IReadOnlyDictionary<ushort, ushort> mapping)
+        {
+            foreach (var definition in RegisteredDefinitions.Values)
+            {
+                var structure = definition.CompiledStructure;
+                if (structure == null) continue;
+
+                foreach (var blocks in new[] { structure.BlockIDs, structure.BackgroundIDs })
+                {
+                    if (blocks == null) continue;
+                    for (var x = 0; x < blocks.GetLength(0); x++)
+                    for (var y = 0; y < blocks.GetLength(1); y++)
+                        if (blocks[x, y] >= 0 && mapping.TryGetValue((ushort)blocks[x, y], out var newIndex))
+                            blocks[x, y] = newIndex;
+                }
+            }
+        }
+
         public static bool TrySetSpawnCounts(string id, params int[] spawnCounts)
         {
             if (!TryGetDefinition(id, out var definition)) return false;
@@ -170,8 +190,11 @@ namespace CUCoreLib.Registries
                 yield return original.Current;
             }
 
+            StructureBackgroundSync.OnHostWorldGeneration();
+
             if (world == null || RegisteredDefinitions.Count == 0) yield break;
             if (IsTutorialWorld(world)) yield break;
+            if (MultiplayerBridge.IsRunning && MultiplayerBridge.IsClient) yield break;
 
             LogRegisteredStructureSummaryIfNeeded();
             StructureSeededRandom.InitializeForStructures();
@@ -320,7 +343,7 @@ namespace CUCoreLib.Registries
             var totalSpawnCount = definition.SpawnCounts?.Sum() ?? 0;
             if (totalSpawnCount > LargeSpawnCountWarningThreshold)
                 CUCoreLibPlugin.Log?.LogWarning("Structure '" + definition.ID + "' requests " + totalSpawnCount +
-                                                " total placements across its five spawn depths. Large totals can slow world generation.");
+                                                " total placements across its spawn depths. Large totals can slow world generation.");
 
             if (definition.TerrainGenAreaCount > 0)
                 CUCoreLibPlugin.Log?.LogInfo("Structure '" + definition.ID + "' includes " +
@@ -829,18 +852,20 @@ namespace CUCoreLib.Registries
             return NormalizeSpawnCounts(raw?.Select(token => token.Value<int?>() ?? 4).ToArray());
         }
 
+        // Skip >5 for demo
         private static int[] NormalizeSpawnCounts(int[] raw)
         {
             var spawnCounts = raw ?? new[] { 4, 4, 4, 4, 4 };
+            if (spawnCounts.Length > MaxSpawnDepthCount)
+            {
+                spawnCounts = spawnCounts.Take(MaxSpawnDepthCount).ToArray();
+            }
+
             if (spawnCounts.Length < SpawnDepthCount)
             {
                 var expanded = spawnCounts.ToList();
                 while (expanded.Count < SpawnDepthCount) expanded.Add(4);
                 spawnCounts = expanded.ToArray();
-            }
-            else if (spawnCounts.Length > SpawnDepthCount)
-            {
-                spawnCounts = spawnCounts.Take(SpawnDepthCount).ToArray();
             }
 
             return spawnCounts.Select(count => Mathf.Max(0, count)).ToArray();
@@ -1125,15 +1150,18 @@ namespace CUCoreLib.Registries
             var maxXExclusive = Mathf.Min(structure.Width, worldWidth - startX);
             var maxYExclusive = Mathf.Min(structure.Height, worldHeight - startY);
 
-            for (var x = minX; x < maxXExclusive; x++)
+            using (var blocks = TileRegistry.BeginBatch(world))
             {
-                var globalX = startX + x;
-                for (var y = minY; y < maxYExclusive; y++)
+                for (var x = minX; x < maxXExclusive; x++)
                 {
-                    var blockId = structure.BlockIDs[x, y];
-                    if (blockId == -1) continue;
+                    var globalX = startX + x;
+                    for (var y = minY; y < maxYExclusive; y++)
+                    {
+                        var blockId = structure.BlockIDs[x, y];
+                        if (blockId == -1) continue;
 
-                    world.SetBlock(new Vector2Int(globalX, startY + y), (ushort)blockId);
+                        blocks.Set(new Vector2Int(globalX, startY + y), (ushort)blockId);
+                    }
                 }
             }
 
@@ -1152,21 +1180,9 @@ namespace CUCoreLib.Registries
                 }
             }
 
+            SpawnBackgroundLayer(structure, world, worldPos);
             if (structure.BackgroundIDs != null)
-            {
-                for (var x = minX; x < maxXExclusive; x++)
-                {
-                    var globalX = startX + x;
-                    for (var y = minY; y < maxYExclusive; y++)
-                    {
-                        var backgroundId = structure.BackgroundIDs[x, y];
-                        if (backgroundId <= 0) continue;
-
-                        var exactPos = world.BlockToWorldPos(new Vector2Int(globalX, startY + y));
-                        SpawnBackgroundTile(backgroundId, exactPos);
-                    }
-                }
-            }
+                StructureBackgroundSync.NotifyHostPlacement(definition.ID, worldPos);
 
             var worldBase = world.BlockToWorldPos(new Vector2Int(startX, startY));
             foreach (var entity in structure.Entities)
@@ -1276,6 +1292,52 @@ namespace CUCoreLib.Registries
                     float.TryParse(rawHealth, NumberStyles.Float, CultureInfo.InvariantCulture, out var health) &&
                     health > 0f)
                     building.SetHealth(health);
+            }
+        }
+
+        // Client-side replay
+        internal static bool TrySpawnBackgrounds(string id, Vector2 worldPos)
+        {
+            if (!TryGetDefinition(id, out var definition))
+            {
+                if (MissingSpawnIdsLogged.Add("bg:" + id))
+                    CUCoreLibPlugin.Log?.LogWarning("Structure background sync could not resolve structure ID '" +
+                                                    id + "'.");
+                return false;
+            }
+
+            var structure = definition.CompiledStructure;
+            var world = WorldGeneration.world;
+            if (world == null || structure?.BackgroundIDs == null) return false;
+
+            TileRegistry.InjectRegisteredTiles(world);
+            SpawnBackgroundLayer(structure, world, worldPos);
+            return true;
+        }
+
+        private static void SpawnBackgroundLayer(CustomStructure structure, WorldGeneration world, Vector2 worldPos)
+        {
+            if (structure.BackgroundIDs == null) return;
+
+            var center = world.WorldToBlockPos(worldPos);
+            var startX = center.x - (structure.Width / 2);
+            var startY = center.y - (structure.Height / 2);
+            var minX = Mathf.Max(0, -startX);
+            var minY = Mathf.Max(0, -startY);
+            var maxXExclusive = Mathf.Min(structure.Width, (int)world.width - startX);
+            var maxYExclusive = Mathf.Min(structure.Height, (int)world.height - startY);
+
+            for (var x = minX; x < maxXExclusive; x++)
+            {
+                var globalX = startX + x;
+                for (var y = minY; y < maxYExclusive; y++)
+                {
+                    var backgroundId = structure.BackgroundIDs[x, y];
+                    if (backgroundId <= 0) continue;
+
+                    var exactPos = world.BlockToWorldPos(new Vector2Int(globalX, startY + y));
+                    SpawnBackgroundTile(backgroundId, exactPos);
+                }
             }
         }
 

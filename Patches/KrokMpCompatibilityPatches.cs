@@ -19,11 +19,16 @@ namespace CUCoreLib.Patches
         private const string NetObjectRegistryTypeName = "Together.NetObjectRegistry";
         private const string SyncInfoTypeName = "Together.SyncInfo";
         private const string ItemSetupListenerTypeName = "Together.Item_SetupItems_Listener";
+        private const string CraftCommitTypeName = "Together.CraftCommit";
+        private const string ItemSyncTypeName = "Together.ItemSync";
         private static bool _installed;
         private static bool _retryScheduled;
         private static bool _chunkRetryScheduled;
         private static bool _syncInfoPatched;
         private static bool _liquidRegistryPatched;
+        private static bool _craftAttemptPatched;
+        private static bool _forceWearPatched;
+        private static FieldInfo _craftAttemptRecipeField;
         private static List<string> _canonicalLiquidOrder;
         private static MethodInfo _serverEnsureItemNetworkRegisteredMethod;
 
@@ -73,7 +78,40 @@ namespace CUCoreLib.Patches
                 }
             }
 
-            if (!_syncInfoPatched && !_liquidRegistryPatched)
+            if (!_craftAttemptPatched)
+            {
+                var craftCommitType = ResolveLoadedType(CraftCommitTypeName);
+                var sendAttempt = craftCommitType != null ? AccessTools.Method(craftCommitType, "SendAttempt") : null;
+                var attemptType = sendAttempt?.GetParameters().FirstOrDefault()?.ParameterType;
+                // Craft by recipe index
+                _craftAttemptRecipeField = attemptType != null ? AccessTools.Field(attemptType, "recipe") : null;
+                if (_craftAttemptRecipeField != null && _craftAttemptRecipeField.FieldType == typeof(ushort))
+                {
+                    harmony.Patch(sendAttempt,
+                        prefix: new HarmonyMethod(typeof(KrokMpCompatibilityPatches),
+                            nameof(SendAttempt_Prefix)),
+                        postfix: new HarmonyMethod(typeof(KrokMpCompatibilityPatches),
+                            nameof(SendAttempt_Postfix)));
+                    _craftAttemptPatched = true;
+                }
+            }
+
+            if (!_forceWearPatched)
+            {
+                var itemSyncType = ResolveLoadedType(ItemSyncTypeName);
+                var forceWear = itemSyncType != null
+                    ? AccessTools.Method(itemSyncType, "Body_ForceWearWearable", new[] { typeof(Body), typeof(Item) })
+                    : null;
+                if (forceWear != null)
+                {
+                    harmony.Patch(forceWear,
+                        prefix: new HarmonyMethod(typeof(CustomWearablePatches), "ApplyWornSpriteBeforeWear"),
+                        postfix: new HarmonyMethod(typeof(CustomWearablePatches), "ApplyWornSpriteOffsetAfterWear"));
+                    _forceWearPatched = true;
+                }
+            }
+
+            if (!_syncInfoPatched && !_liquidRegistryPatched && !_craftAttemptPatched)
             {
                 ScheduleRetry(harmony);
                 return;
@@ -155,6 +193,26 @@ namespace CUCoreLib.Patches
         private static void RefreshLiquidRegistry_AfterItemSetup()
         {
             RefreshLiquidRegistry();
+        }
+
+        // Swap the local recipe index for the host's while the attempt is written. Should be okay
+        private static void SendAttempt_Prefix(object[] __args, out int __state)
+        {
+            __state = -1;
+            var attempt = __args != null && __args.Length > 0 ? __args[0] : null;
+            if (attempt == null) return;
+
+            var localIndex = (ushort)_craftAttemptRecipeField.GetValue(attempt);
+            if (!RecipeRegistry.TryGetHostRecipeIndex(localIndex, out var hostIndex) || hostIndex == localIndex) return;
+
+            __state = localIndex;
+            _craftAttemptRecipeField.SetValue(attempt, hostIndex);
+        }
+
+        private static void SendAttempt_Postfix(object[] __args, int __state)
+        {
+            if (__state < 0) return;
+            _craftAttemptRecipeField.SetValue(__args[0], (ushort)__state);
         }
 
         private static bool TryResolveResourcePrefab(string resourceStringId, out GameObject prefab)

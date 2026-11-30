@@ -27,14 +27,24 @@ namespace CUCoreLib.Helpers
         private readonly Dictionary<Button, int> buttonCategoryIndices = new Dictionary<Button, int>();
         private readonly List<TMP_Dropdown> cachedDropdowns = new List<TMP_Dropdown>();
         private int activeCategoryIndex;
-        private string activeOwnedCategoryKey;
+        private ModOptionCategoryEntry activeOwnedCategory;
         private float railScrollTarget = 1f;
         private float railScrollVelocity;
         private GameObject frame;
+        private RectTransform panel;
+        private Vector2 panelHomePosition;
         private RectTransform railContent;
         private RectTransform railViewport;
         private ScrollRect railScroll;
         private SettingsMenu menu;
+
+        private const string ModTabResetTipName = "Reset to default";
+        private const string ModTabResetTipDesc = "Resets this tab's settings to default.";
+        private UITooltip resetTooltip;
+        private string vanillaResetTipName;
+        private string vanillaResetTipDesc;
+
+        internal Setting.SettingCategory ActiveCategory => (Setting.SettingCategory)activeCategoryIndex;
 
         private void Update()
         {
@@ -152,13 +162,39 @@ namespace CUCoreLib.Helpers
         internal void OnTabSelected(Setting.SettingCategory category)
         {
             activeCategoryIndex = (int)category;
-            if (ModOptionsRegistry.TryGetOwnedCustomCategory(category, out var entry) && entry != null)
-                activeOwnedCategoryKey = ModOptionsRegistry.NormalizeCustomCategoryKey(entry.DisplayName);
-            else
-                activeOwnedCategoryKey = null;
+            ModOptionsRegistry.TryGetOwnedCustomCategory(category, out activeOwnedCategory);
             SnapContentToTop();
             ApplyButtonSprites();
             ClampScrollPosition();
+            UpdateResetTooltip(ModOptionsRegistry.IsOwnedCustomCategory(category));
+        }
+
+        private void UpdateResetTooltip(bool modTab)
+        {
+            if (!resetTooltip)
+            {
+                // ResetToDefault prefab
+                var resetButton = menu ? menu.GetComponentsInChildren<Button>(true).FirstOrDefault(button =>
+                    Enumerable.Range(0, button.onClick.GetPersistentEventCount())
+                        .Any(i => button.onClick.GetPersistentMethodName(i) == nameof(SettingsMenu.ResetToDefault))) : null;
+                if (!resetButton) return;
+
+                resetTooltip = resetButton.GetComponent<UITooltip>();
+                if (resetTooltip)
+                {
+                    vanillaResetTipName = resetTooltip.skipLocale ? resetTooltip.tipName : Locale.GetOther(resetTooltip.localeName);
+                    vanillaResetTipDesc = resetTooltip.skipLocale ? resetTooltip.tipDesc : Locale.GetOther(resetTooltip.localeDesc);
+                }
+                else
+                {
+                    resetTooltip = resetButton.gameObject.AddComponent<UITooltip>();
+                }
+
+                resetTooltip.skipLocale = true;
+            }
+
+            resetTooltip.tipName = modTab ? ModTabResetTipName : vanillaResetTipName;
+            resetTooltip.tipDesc = modTab ? ModTabResetTipDesc : vanillaResetTipDesc;
         }
 
         internal void RefreshVisibleTab()
@@ -166,10 +202,7 @@ namespace CUCoreLib.Helpers
             if (menu == null) return;
 
             RebuildRail();
-            if (!string.IsNullOrWhiteSpace(activeOwnedCategoryKey) &&
-                ModOptionsRegistry.TryGetOwnedCustomCategory(activeOwnedCategoryKey, out var activeEntry) &&
-                activeEntry != null)
-                activeCategoryIndex = activeEntry.CategoryIndex;
+            if (activeOwnedCategory != null) activeCategoryIndex = activeOwnedCategory.CategoryIndex;
             // Prevent snapping
             var scrollY = menu.content != null ? menu.content.anchoredPosition.y : 0f;
             menu.SelectTab(activeCategoryIndex);
@@ -201,7 +234,7 @@ namespace CUCoreLib.Helpers
             {
                 var category = categories[i];
                 var clone = Instantiate(template.gameObject, railContent, false);
-                clone.name = CustomTabNamePrefix + category.DisplayName;
+                clone.name = CustomTabNamePrefix + category.Id;
 
                 var button = clone.GetComponent<Button>();
                 if (!button)
@@ -220,7 +253,7 @@ namespace CUCoreLib.Helpers
                 var label = clone.GetComponentInChildren<TextMeshProUGUI>(true);
                 if (label)
                 {
-                    label.text = category.DisplayName;
+                    label.text = category.GetDisplayName();
                     foreach (var localizer in label.GetComponents<MonoBehaviour>()
                                  .Where(component => component && component.GetType().Name.Contains("Local")))
                     {
@@ -248,11 +281,26 @@ namespace CUCoreLib.Helpers
             var panelRect = template.transform.parent as RectTransform;
             if (rootRect == null || panelRect == null) return false;
 
+            if (panel != panelRect)
+            {
+                panel = panelRect;
+                panelHomePosition = panelRect.anchoredPosition;
+            }
+
             var corners = new Vector3[4];
             panelRect.GetWorldCorners(corners);
             var panelTopLeft = rootRect.InverseTransformPoint(corners[1]);
             var panelTopRight = rootRect.InverseTransformPoint(corners[2]);
             var panelBottomLeft = rootRect.InverseTransformPoint(corners[0]);
+
+            // The rail hangs past the panel's right edge, so slide the panel left by half of that
+            // overhang. Panel and rail then read as one centred block.
+            var overhang = Mathf.Min(RailWidth + RailEdgeGap, rootRect.rect.xMax - panelTopRight.x);
+            var slide = overhang * 0.5f;
+            panelRect.anchoredPosition = panelHomePosition - Vector2.right * slide;
+            panelTopLeft -= Vector3.right * slide;
+            panelTopRight -= Vector3.right * slide;
+            panelBottomLeft -= Vector3.right * slide;
 
             frame = new GameObject(RailFrameName, typeof(RectTransform));
             frame.transform.SetParent(rootRect, false);
@@ -350,6 +398,12 @@ namespace CUCoreLib.Helpers
             railContent = null;
             railViewport = null;
             railScroll = null;
+
+            if (panel)
+            {
+                panel.anchoredPosition = panelHomePosition;
+                panel = null;
+            }
 
             if (!frame) return;
 

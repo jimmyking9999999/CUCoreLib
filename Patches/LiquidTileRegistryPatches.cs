@@ -1,3 +1,5 @@
+using System;
+using System.Collections;
 using CUCoreLib.Registries;
 using HarmonyLib;
 using UnityEngine;
@@ -7,18 +9,54 @@ namespace CUCoreLib.Patches
     [HarmonyPatch]
     internal static class LiquidTileRegistryPatches
     {
+        private static bool _generatingTerrain;
+        private static bool _generatedLiquidTiles;
+
+        [HarmonyPatch(typeof(WorldGeneration), "WorldGenerateTerrain")]
+        [HarmonyPostfix]
+        private static IEnumerator TrackTerrainGeneration(IEnumerator __result)
+        {
+            _generatingTerrain = true;
+            _generatedLiquidTiles = false;
+            try
+            {
+                while (__result.MoveNext()) yield return __result.Current;
+            }
+            finally
+            {
+                _generatingTerrain = false;
+            }
+        }
+
         [HarmonyPatch(typeof(WorldGeneration), "GenerateOres")]
         [HarmonyPostfix]
         private static void GenerateRegisteredLiquidTiles(WorldGeneration __instance)
         {
-            LiquidTileRegistry.GenerateWorldTiles(__instance);
+            if (_generatingTerrain && _generatedLiquidTiles) return;
+            _generatedLiquidTiles = true;
+
+            try
+            {
+                LiquidTileRegistry.GenerateWorldTiles(__instance);
+            }
+            catch (Exception ex)
+            {
+                CUCoreLibPlugin.Log?.LogError("Failed to generate custom liquid tiles!.\n" + ex);
+            }
         }
 
         [HarmonyPatch(typeof(FluidManager), "Start")]
         [HarmonyPostfix]
         private static void ExpandFluidVisuals(FluidManager __instance)
         {
-            LiquidTileRegistry.EnsureVisualCapacity(__instance);
+            try
+            {
+                LiquidTileRegistry.EnsureVisualCapacity(__instance);
+            }
+            catch (Exception ex)
+            {
+                CUCoreLibPlugin.Log?.LogError("Failed to finalize liquid visuals!\n" + ex);
+            }
         }
 
         [HarmonyPatch(typeof(FluidManager), nameof(FluidManager.RenderFluids))]
