@@ -43,7 +43,7 @@ namespace CUCoreLib.Networking
         private const string SenderField = "sender";
         private const string PayloadField = "payload";
 
-        // C:Tv5 identifies messages by a single byte,so we need to use the custom-message channel instead of claiming raw message ids, 
+        // C:Tv5 identifies messages by a single byte,so we need to use the custom-message channel instead of claiming raw message ids,
         // thus the name is hashed to a uint for CustomMessage
         private const string RequestChannel = "cucorelib.bridge.request";
         private const string ResponseChannel = "cucorelib.bridge.response";
@@ -402,7 +402,7 @@ namespace CUCoreLib.Networking
                         {
                             _playerIdMemberWarned = true;
                             CUCoreLibPlugin.Log?.LogWarning(
-                                "CUCoreLib could not resolve the multiplayer sender id; server replies will be dropped.");
+                                "CUCoreLib could not resolve the multiplayer sender id. Server replies will be dropped.");
                         }
 
                         return 0u;
@@ -419,7 +419,7 @@ namespace CUCoreLib.Networking
 
         private static void HandleEnvelope(uint senderClientId, object reader, bool serverSide)
         {
-            if (!TryReadEnvelope(reader, out var envelope)) return;
+            if (!TryReadEnvelope(reader, senderClientId, out var envelope)) return;
 
             var channel = envelope.Value<string>(ChannelField);
             if (string.IsNullOrWhiteSpace(channel)) return;
@@ -514,9 +514,27 @@ namespace CUCoreLib.Networking
         private static bool SendEnvelope(string netChannel, JObject envelope, bool reliable, uint clientId,
             object targets)
         {
-            if (!TryBuildWriter(netChannel, envelope, out var writer)) return false;
+            if (!TryBuildWriters(netChannel, envelope, out var writers)) return false;
 
-            var delivery = reliable ? _reliableOrdered : _reliableUnordered;
+            if (writers.Count == 1)
+                return SendWriter(writers[0], reliable ? _reliableOrdered : _reliableUnordered, clientId, targets);
+
+            CUCoreUtils.StartCoroutine(SendChunksPaced(writers, clientId, targets));
+            return true;
+        }
+
+        private static IEnumerator SendChunksPaced(List<object> writers, uint clientId, object targets)
+        {
+            var wait = new UnityEngine.WaitForSecondsRealtime(1f);
+            for (var i = 0; i < writers.Count; i++)
+            {
+                if (i > 0) yield return wait;
+                if (!IsRunning || !SendWriter(writers[i], _reliableOrdered, clientId, targets)) yield break;
+            }
+        }
+
+        private static bool SendWriter(object writer, object delivery, uint clientId, object targets)
+        {
             try
             {
                 if (targets != null)
@@ -550,39 +568,65 @@ namespace CUCoreLib.Networking
             }
         }
 
-        private static bool TryBuildWriter(string netChannel, JObject envelope, out object writer)
+        private static bool TryBuildWriters(string netChannel, JObject envelope, out List<object> writers)
         {
-            writer = null;
+            writers = null;
             if (_createNamedWriterMethod == null) return false;
 
             try
             {
-                writer = _createNamedWriterMethod.Invoke(null, new object[] { netChannel });
-                if (writer == null) return false;
-
                 var json = JsonConvert.SerializeObject(envelope, Formatting.None);
                 var encoded = Convert.ToBase64String(CUCoreUtils.CompressGZip(Encoding.UTF8.GetBytes(json)));
+                const int chunkLength = MultiplayerPayloadFrame.MessageChunkLength;
+                var result = new List<object>();
 
-                return MultiplayerPayloadFrame.Write(writer, encoded, _writerPutStringMethod,
-                    _writerPutUShortMethod, _writerPutUIntMethod, _writerPutBytesWithLengthMethod);
+                if (encoded.Length <= chunkLength)
+                {
+                    var writer = _createNamedWriterMethod.Invoke(null, new object[] { netChannel });
+                    if (writer == null || !MultiplayerPayloadFrame.Write(writer, encoded, _writerPutStringMethod,
+                            _writerPutUShortMethod, _writerPutUIntMethod, _writerPutBytesWithLengthMethod))
+                        return false;
+                    result.Add(writer);
+                }
+                else
+                {
+                    if (encoded.Length > MultiplayerPayloadFrame.MaxLength)
+                        throw new InvalidDataException("Payload exceeds the 16 MiB frame limit! Optimize your mod's networking sizes!");
+
+                    var count = (encoded.Length + chunkLength - 1) / chunkLength;
+                    var transferId = MultiplayerPayloadFrame.NextTransferId();
+                    for (var i = 0; i < count; i++)
+                    {
+                        var writer = _createNamedWriterMethod.Invoke(null, new object[] { netChannel });
+                        var offset = i * chunkLength;
+                        var part = encoded.Substring(offset, Math.Min(chunkLength, encoded.Length - offset));
+                        if (writer == null || !MultiplayerPayloadFrame.WriteChunk(writer, transferId, i, count, part,
+                                _writerPutStringMethod, _writerPutUShortMethod, _writerPutUIntMethod,
+                                _writerPutBytesWithLengthMethod))
+                            return false;
+                        result.Add(writer);
+                    }
+                }
+
+                writers = result;
+                return true;
             }
             catch (Exception ex)
             {
                 CUCoreLibPlugin.Log?.LogWarning("CUCoreLib multiplayer bridge failed to build a message.\n" + ex);
             }
 
-            writer = null;
             return false;
         }
 
-        private static bool TryReadEnvelope(object reader, out JObject envelope)
+        private static bool TryReadEnvelope(object reader, uint sender, out JObject envelope)
         {
             envelope = null;
             if (reader == null) return false;
 
             try
             {
-                var encoded = ReadString(reader);
+                var encoded = ReadString(reader, sender);
                 if (string.IsNullOrWhiteSpace(encoded)) return false;
 
                 var compressed = Convert.FromBase64String(encoded);
@@ -600,7 +644,7 @@ namespace CUCoreLib.Networking
             }
         }
 
-        private static string ReadString(object reader)
+        private static string ReadString(object reader, uint sender)
         {
             if (reader == null) return null;
 
@@ -608,7 +652,7 @@ namespace CUCoreLib.Networking
                 _readerGetBytesSegmentMethod != null && _readerGetBytesWithLengthMethod != null)
                 return MultiplayerPayloadFrame.Read(reader, _readerGetStringMethod, _readerGetUShortMethod,
                     _readerGetUIntMethod, _readerGetBytesSegmentMethod, _readerGetBytesWithLengthMethod,
-                    _readerAvailableBytesProperty);
+                    _readerAvailableBytesProperty, sender);
 
             if (_readerGetStringMethod != null)
             {
@@ -885,7 +929,7 @@ namespace CUCoreLib.Networking
             //   (in DeliveryMethod, in NetDataWriter, in knetid)
             //   (in DeliveryMethod, in NetDataWriter, in IReadOnlyList<ScavPlayer>)
             //   (in DeliveryMethod, in NetDataWriter, in IEnumerable<knetid>)
-            
+
             var candidates = netType
                 .GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
                 .Where(candidate => string.Equals(candidate.Name, "Server_SendToClients", StringComparison.Ordinal))
@@ -907,7 +951,7 @@ namespace CUCoreLib.Networking
                 if (looseFallback == null && elementType.IsValueType) looseFallback = candidate.Method;
             }
 
-          
+
             return looseFallback;
         }
 
@@ -934,11 +978,11 @@ namespace CUCoreLib.Networking
             var deliveryType = UnwrapByRef(parameters[0].ParameterType);
             var writerType = UnwrapByRef(parameters[1].ParameterType);
             var targetsType = UnwrapByRef(parameters[2].ParameterType);
-           
+
             if (deliveryType == null || writerType == null || targetsType == null || targetsType.IsValueType)
                 return method;
 
-        
+
             var invoker = new DynamicMethod(
                 "CUCoreLib_MP_SendToClients_Invoker_" + _dynamicMethodCounter++,
                 typeof(void),
@@ -1025,7 +1069,7 @@ namespace CUCoreLib.Networking
             if (_serverMainType == null) return null;
 
             var property = _serverMainType.GetProperty(memberName, BindingFlags.Public | BindingFlags.Static);
-            return property != null 
+            return property != null
                 ? property.GetValue(null, null)
                 : null;
         }

@@ -24,7 +24,10 @@ namespace CUCoreLib.Patches
         private static void ResetLootPools()
         {
             if (!MultiplayerBridge.IsRunning || MultiplayerBridge.IsServer)
+            {
+                ItemRegistry.RevertNetworkSnapshot();
                 DropPoolRegistry.ResetGeneration();
+            }
         }
     }
 

@@ -27,6 +27,10 @@ namespace CUCoreLib.Registries
         // T'was funny though
         private static readonly HashSet<string> SnapshotOnlyIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        // Local registrations from host snapshot
+        private static readonly Dictionary<string, CustomItemInfo> PreSnapshotLocalItems =
+            new Dictionary<string, CustomItemInfo>(StringComparer.OrdinalIgnoreCase);
+
         private static Sprite missingItemIcon;
 
         private static readonly Dictionary<string, List<Action<ItemInfo>>> VanillaItemEdits =
@@ -204,10 +208,10 @@ namespace CUCoreLib.Registries
             // Store or replace the registry entry, apply defaults and inject into runtime tables.
             var replacingExisting = RegisteredItems.ContainsKey(id);
             RegisteredItems[id] = info;
-            
+
             if (replacingExisting)
                 CustomInstantiate.ClearTemplateCache(id);
-            
+
             TryRun(() => ItemOwners.Assign(id, ContentReloadSession.ResolveAmbientOwnerId()));
 
             TryRun(() => DropPoolRegistry.RegisterItem(id, info));
@@ -283,6 +287,26 @@ namespace CUCoreLib.Registries
                 MultiplayerSyncRegistry.QueueHostSnapshotBroadcast();
                 result?.AddInfo("Cleared " + ids.Length + " item registrations owned by '" + normalizedOwnerId + "'.");
             }
+        }
+        // Hopefully prevent bleed
+        internal static void RevertNetworkSnapshot()
+        {
+            if (SnapshotOnlyIds.Count == 0 && PreSnapshotLocalItems.Count == 0) return;
+
+            foreach (var id in SnapshotOnlyIds.ToArray())
+            {
+                RegisteredItems.Remove(id);
+                ItemOwners.Remove(id);
+                Item.GlobalItems?.Remove(id);
+                CustomInstantiate.ClearTemplateCache(id);
+                RemoveLootPoolEntries(id);
+            }
+
+            SnapshotOnlyIds.Clear();
+
+            var restored = PreSnapshotLocalItems.ToArray();
+            PreSnapshotLocalItems.Clear();
+            foreach (var entry in restored) Register(entry.Key, entry.Value);
         }
 
         // Serialize customitemfields for mp sync
@@ -608,6 +632,7 @@ namespace CUCoreLib.Registries
                     info.useAction = DelegateEffectLifter.BuildItemAction(useEffects);
 
                 // Recreate registry entries from the net request
+                    if (hasLocal && !PreSnapshotLocalItems.ContainsKey(id)) PreSnapshotLocalItems[id] = localInfo;
                     Register(id, info);
                     if (!hasLocal) SnapshotOnlyIds.Add(id);
 

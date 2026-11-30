@@ -595,7 +595,7 @@ namespace CUCoreLib.Registries
         {
             var go = new GameObject(id);
             go.SetActive(false);
-            Object.DontDestroyOnLoad(go);
+            CustomInstantiate.ParkTemplate(go);
 
             go.transform.localScale = definition.Scale == Vector3.zero ? Vector3.one : definition.Scale;
             var renderReference = GetRenderReference(definition);

@@ -394,7 +394,7 @@ namespace CUCoreLib.Registries
             }
 
             // Here goes nothing
-            // This theoretically should be okay for backfull (v4.0.1. <-> v4.0.1) 
+            // This theoretically should be okay for backfull (v4.0.1. <-> v4.0.1)
             // between ccl versions, and for a ccl user and non-ccl user
             KrokMpCompatibilityPatches.SetCanonicalLiquidOrder(
                 (snapshot["__registryOrder"] as JArray)?.ToObject<List<string>>());
@@ -406,7 +406,7 @@ namespace CUCoreLib.Registries
             return !string.IsNullOrWhiteSpace(id) && RegisteredLiquids.TryGetValue(id.Trim(), out info);
         }
 
-        internal static Dictionary<string, LiquidType> GetMiniBarrelLiquids()
+        public static Dictionary<string, LiquidType> GetMiniBarrelLiquids()
         {
             var registry = Liquids.Registry;
             if (registry == null || !RegisteredLiquids.Values.Any(info => info != null && info.unobtainable))

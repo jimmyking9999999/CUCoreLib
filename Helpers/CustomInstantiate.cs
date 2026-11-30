@@ -20,6 +20,22 @@ namespace CUCoreLib.Helpers
         // Shared buffer avoids per-shape allocations (physics)
         private static readonly List<Vector2> SharedPhysicsShapeBuffer = new List<Vector2>();
 
+        private static Transform _templateRoot;
+
+        // Mod compat, for inactive items
+        internal static void ParkTemplate(GameObject template)
+        {
+            if (_templateRoot == null)
+            {
+                var root = new GameObject("CUCoreLib Templates");
+                root.SetActive(false);
+                Object.DontDestroyOnLoad(root);
+                _templateRoot = root.transform;
+            }
+
+            template.transform.SetParent(_templateRoot, false);
+        }
+
         internal static void ClearTemplateCache(string id)
         {
             if (string.IsNullOrWhiteSpace(id)) return;
@@ -39,7 +55,7 @@ namespace CUCoreLib.Helpers
                 : PrepareInstantiatedObject(InstantiateInActiveScene(prefab, position, rotation), condition);
         }
 
-        // Makes gameobjects scene-bound, to hopefully retain them specifically 
+        // Makes gameobjects scene-bound, to hopefully retain them specifically
         internal static GameObject InstantiateInActiveScene(GameObject prefab, Vector3 position, Quaternion rotation)
         {
             var instance = Object.Instantiate(prefab, position, rotation);
@@ -115,7 +131,8 @@ namespace CUCoreLib.Helpers
             if (string.IsNullOrWhiteSpace(id)) return null;
             id = SpawnIdHelpers.NormalizeSpawnId(id);
 
-            if (_templateCache.TryGetValue(id, out var cachedTemplate)) return cachedTemplate;
+            // Templates are inactive Items, so sweeps like Together's client world clear can destroy them; rebuild then.
+            if (_templateCache.TryGetValue(id, out var cachedTemplate) && cachedTemplate != null) return cachedTemplate;
 
             if (!ItemRegistry.RegisteredItems.TryGetValue(id, out var itemInfo)) return null;
 
@@ -135,7 +152,7 @@ namespace CUCoreLib.Helpers
             var obj = Object.Instantiate(basePrefab);
             obj.SetActive(false);
             obj.name = id;
-            Object.DontDestroyOnLoad(obj);
+            ParkTemplate(obj);
 
             switch (baseId)
             {
@@ -212,7 +229,7 @@ namespace CUCoreLib.Helpers
 
             // Preserve current collider settings
             var existingCollider = obj.GetComponent<Collider2D>();
-            
+
             // For some reason the first time items are spawned existingCollider gives us the incorrect collider data
             // sloppiest fix ever but without this items just dont have collision on first spawn
             if (TryApplyPolygonCollider(obj, sprite, null, trimmedCollider)) return;

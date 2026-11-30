@@ -18,13 +18,14 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Added `CustomBuildingEntityDefinition.RigidbodyMass` (default 10) for buildings with `AddRigidbody2D`
 - Massive documentation enhancement/rewrite. yay!
 - New registry! New `WorldSettingsRegistry` for per-run world settings on the run-settings panel, woah.
-- You can now prevent setting sync via ModOptionDefinition's `.LocalOnly()` 
+- You can now prevent setting sync via ModOptionDefinition's `.LocalOnly()`
 - (Experimental!) Item `useAction` and liquid `onDrink`/`onHealthUse`/`onApplyToLimb`/`onInject` callbacks are now translated into data for multiplayer players without your mod, so most food, drinks, liquids and melee weapons work now.
 - Some currently supported scripts include: `if`/`else` flow control, number fields, public game methods on the body/item/their game components (e.g. `body.Eat`, `body.Attack(new AttackInfo{...})`, `GetOrAddComponent<Painkillers>()`), `Mathf`, `Random`, sprite swaps (CUCoreUtils), `Sound.Play`.
 - NOTE: Loops and calls into your own mod's code will not work, those items stay unusable for them as before
+- Added `CraftingTabRegistry.Register(id, icon, displayName, description)` for your own crafting menu tab!. It returns the `Recipes.RecipeCategory` to put on your recipes' `category`, for use. See https://cucorelib.jimmyking.dev/docs/recipe/ for more info.
 
 ### Changes
--  !! Custom recipes are now injected as fresh copies each run, matching vanilla !! 
+-  !! Custom recipes are now injected as fresh copies each run, matching vanilla !!
 - This means that runtime recipe mutations no longer persist across runs, BUT do not instantly apply its changes
 - Editing the `Recipe` you registered or `Recipes.recipes` directly (e.g. `recipe.INT = 0`) no longer applies. Use `CUCoreUtils.EditRecipe` instead!
 - `ModOptionDefinition.Keybind` settings are now local-only by default. Whoops...
@@ -35,7 +36,9 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - `Tool`/`Gun` delegates are no longer serialized into the multiplayer item snapshot (whoops!)
 - Liquid IDs are now checked when recipes are injected, like item IDs. This should prevent recipe race conditions for some select mods that are alphanumerically before the letter `C`
 - Registered structures now place their blocks much faster, as they no longer redraw a whole chunk per block
-
+- Text mod options are no longer capped at 10 characters
+- Several MP compat adjustments & QoL
+- Modded items from a host you joined no longer bleed into your own runs or lobbies. Their items are removed, and any of your items they overwrote are restored, when you start your own world
 
 # v1.1 (Stable. Fullgame! Yay!)
 - Note: v1.1 is the last release that promises Demo support, so new changes or APIs added after this update (v1.2 or higher) can break on a Demo install
@@ -53,7 +56,7 @@ I figured that this would be nice to have, as to easily take a look at everythin
 ### Fixes
 - Fixed structure backgrounds desyncing in multiplayer
 - 'Reset to default' on a mod's settings tab now only resets that tab's options instead of every setting
-- Strengthened `SaveSystem.TryLoadGame` 
+- Strengthened `SaveSystem.TryLoadGame`
 - Custom tile and liquid tile injection/generation failures no longer abort world generation in select cases
 - Saved item ids that cannot be resolved (missing or outdated owning mod) are now warned about in the BepInEx log, not only by the vanilla in-game alert
 - Updated `floodfill` / `settile` autofill
@@ -79,7 +82,7 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Fixed multiplayer crafting for recipes streamed from the host, the client now translates its recipe index to the host's one
 - The settings window now shifts left when a mod adds a custom settings sidebar, so the window + sidebar pair stays centred
 - Skipped patching vanilla recipes in MP for CCL, which should help compatibility (and for the future mp update)
-- Optimized liquid tile rendering 
+- Optimized liquid tile rendering
 - Fixed saved body and limb statuses being skipped before their first access upon game restore (I am very smart)
 
 
@@ -97,7 +100,7 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Multiplayer liquid sync now uses the host's liquid ordering, if possible
 - Fixed entire mod crashing when referencing invalid mod ID as dependency
 
-## v1.0.5 
+## v1.0.5
 
 ### New Stuff!
 - Added `CustomItemInfo.scaleConditionToward` to choose the weight to scale to. E.g. you can now have something that goes up in weight when lower condition
@@ -107,10 +110,10 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Added `CUCoreUtils.CheckModVersion("com.example.mymod");` for automated-ish version checking, see [https://cucorelib.jimmyking.dev/docs/utils/](https://cucorelib.jimmyking.dev/docs/utils/) for more info
 - `SpawnFrequency` now has a float overload! Pass fractions such as `1.5f`, `0.01f`, or `12.42f` through the new overload for a chance to spawn more (or less) entires of your item into the lootpool (Thanks, @Jetfire).
 - `createLocale` now accepts an optional mod GUID, e.g. `createLocale net.Jimmyking.netdescents`
-- Locale files can now be scoped per mod with the `{LangCode}-{modGuid}.json` naming scheme (e.g. `EN-net.Jimmyking.netdescents.json`), both as embedded resources/loose files, to avoid locale conflict. 
+- Locale files can now be scoped per mod with the `{LangCode}-{modGuid}.json` naming scheme (e.g. `EN-net.Jimmyking.netdescents.json`), both as embedded resources/loose files, to avoid locale conflict.
 - ^ that is, any given locale with the mod GUID inside the file name takes priority for said mod
 - `AssetLoader` audio loading now supports `.ogg` files. Rejoice, `.ogg` enjoyers!
-- Added `MultiplayerApi.BroadcastEverywhere(channel, payload, reliable)`,`MultiplayerApi.BroadcastToPeer(channel, clientId, payload, reliable)` 
+- Added `MultiplayerApi.BroadcastEverywhere(channel, payload, reliable)`,`MultiplayerApi.BroadcastToPeer(channel, clientId, payload, reliable)`
 - Multiplayer `Heal` commands now trigger the OnHeal CUCoreUtils delegate
 - `LiquidTileRegistry` now has the same layer-mask helpers as tiles and buildings (`LayerToMask`, `LayersToMask`, `AllLayersExcept`)
 
@@ -137,7 +140,7 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Multi-stage (same name) moodles no longer stack queued copies when their intensity changes
 
 
-## v1.0.4 
+## v1.0.4
 
 ### New Stuff!
 - The good part about making a library mod is that whenever I want a new feature for one of my other mods, I can share it with the rest of the world :)
@@ -148,10 +151,10 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Added `AssetLoader.LoadFrameAnimationFromEmbeddedResources(...)` for ordered embedded sprite-frame animations, with hot-reload cache invalidation.
 - Added `CustomItemInfo.LiquidMaskAnimationId` so container fill masks can use registered sprite animations while `LiquidMask` remains supported for static masks.
 - Added the built-in `bug-report [description] [bool screenshot] [severity]` command. Send quick reports to your favourite (?) modders!
-- Added `CUCoreUtils.EditVanillaItem(...)` 
+- Added `CUCoreUtils.EditVanillaItem(...)`
 - Added `CUCoreUtils.OnHeal` and `CUCoreUtils.OnLastStand` callbacks, yay!
 - Added `ItemRegistry.ToCustomItemInfo(...)` and `CUCoreUtils.ToCustomItemInfo(...)` for converting vanilla item definitions
-- You can now have your entire mod's items in one image with `CUCoreUtils.SplitSpriteSheet(...)`, if you want that for some reason 
+- You can now have your entire mod's items in one image with `CUCoreUtils.SplitSpriteSheet(...)`, if you want that for some reason
 - You'd be better off using ^ for animations, of which now works with LiquidMasks and can be imported from embedded assets!
 - Cool missing item textures now for missing sprites, thanks @comradefoxx!
 - Spritesheet support (very basic)
@@ -214,10 +217,10 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - This means that it's now per-item state and can use the new apis: `SetCustomData`, `RemoveCustomData`, `HasCustomData`, `GetAllCustomData`.  It works well with custom scripts, as well
 - This means it's no longer shared between all of the same item type (???), and as always, saves between layers and runs ^^
 
-### Fixes 
+### Fixes
 - Battery 0% condition issue...
 - Fix keycode optimization (Thanks, @Jacbo1)!
-- Crafting qualities now work and are added to the locale 
+- Crafting qualities now work and are added to the locale
 - `spawncategory` now can spawn all modded items
 - Fixed lighting module pointLightOuterAngle/pointLightInnerAngle
 - Fixed equippables teleporting when trying to equip on top on another, as well as console error logs whilst equipping for the first time
@@ -243,27 +246,27 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Added preloading for embedded images for optimization
 - BuildingEntites how has a SpawnLayers field
 - Added InventoryIconScale field to items
-- Embedded locale files now work instead of needing to be bundled alongside the mod 
+- Embedded locale files now work instead of needing to be bundled alongside the mod
 
-### Changes 
+### Changes
 - Expanded settings and locale UX support (locale category work, EN fallback behavior, and menu improvements)
 - Updated moodle image defaults to use a `33.33f` pixels-per-unit baseline.
 - Set `BuildingEntity`s to default to being Standard placement style instead of None.
-- Having a light property now doesn't give your item a battery for some reason 
+- Having a light property now doesn't give your item a battery for some reason
 
-### Fixes 
+### Fixes
 - Sprite PPU behavior for is no longer fixed.
 - Fixed several settings-page interaction issues, thanks @Black-Moss!
 - Added console and utility support, thanks @Black-Moss!
 - Reduced duplicate-warning noise.
-- Added a dedicated multi-block structures docs page 
+- Added a dedicated multi-block structures docs page
 - Refreshed setup, settings, assets, utils, minigame, moodle, and status documentation.
 - Documentation, documentation, documentation.
 - Battery fixes once more
 - Fix console errors with RegisterSpawnEntities
 - Added a few enums for clarity
 
-## v1.0.1 
+## v1.0.1
 
 ### New stuff!
 - Hot reload! See https://cucorelib.jimmyking.dev/docs/debug-testing for more details
