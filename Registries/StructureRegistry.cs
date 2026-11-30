@@ -55,6 +55,25 @@ namespace CUCoreLib.Registries
             { 'A', 6 }
         };
 
+        // Fullgame support (No one's told me about this until now???)
+        static StructureRegistry()
+        {
+            if (!GameBuildInfo.IsFullGame) return;
+
+            var fullGameBlocks = new Dictionary<char, int>
+            {
+                { 'E', 36 }, { 'O', 37 }, { 'a', 38 }, { 'N', 39 }, { 'V', 40 }, { 'u', 41 }, { 'D', 42 }
+            };
+
+            foreach (var entry in fullGameBlocks)
+            {
+                GlobalBlockMap[entry.Key] = entry.Value;
+                GlobalBlockReverseMap[entry.Value] = entry.Key;
+            }
+
+            GlobalLiquidMap['%'] = 7;
+        }
+
         private static readonly HashSet<string> MissingSpawnIdsLogged =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -394,8 +413,24 @@ namespace CUCoreLib.Registries
             return false;
         }
 
+        private static void RecompileIfLateTilesRegistered(RegisteredStructureDefinition definition)
+        {
+            if (definition.UnresolvedTileIds == null ||
+                !definition.UnresolvedTileIds.Any(id => TileRegistry.TryGetIndex(id, out _)))
+                return;
+
+            var structure = CompileStructure(definition);
+            if (structure != null) definition.CompiledStructure = structure;
+        }
+
         private static CustomStructure CompileStructure(RegisteredStructureDefinition definition)
         {
+            definition.UnresolvedTileIds = definition.EntityMap == null
+                ? null
+                : new HashSet<string>(definition.EntityMap.Values.Where(id =>
+                    !string.IsNullOrWhiteSpace(id) && !TileRegistry.TryGetIndex(id, out _)),
+                    StringComparer.OrdinalIgnoreCase);
+
             var structure = ParseStringGrid(
                 definition.Shape,
                 GlobalBlockMap,
@@ -1134,6 +1169,7 @@ namespace CUCoreLib.Registries
 
         private static void PlaceStructure(Vector2 worldPos, RegisteredStructureDefinition definition)
         {
+            if (definition != null) RecompileIfLateTilesRegistered(definition);
             var structure = definition?.CompiledStructure;
             var world = WorldGeneration.world;
             if (world == null || structure == null) return;
@@ -1514,6 +1550,7 @@ namespace CUCoreLib.Registries
             public Dictionary<string, LootPoolDef> LootPools;
             public CustomStructure CompiledStructure;
             public List<CompiledLootMarker> CompiledLootMarkers;
+            public HashSet<string> UnresolvedTileIds;
         }
 
         private sealed class NormalizedLayer
