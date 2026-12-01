@@ -548,6 +548,11 @@ namespace CUCoreLib.Patches
             }
 
             fillRenderer.sprite = fillSprite;
+            if (waterContainer.TryGetComponent<Item>(out Item item))
+            {
+                float scale = ResolveSpriteScale(item, def);
+                fillRenderer.transform.localScale = new Vector3(scale, scale, scale);
+            }
             var player = fillRenderer.GetComponent<AnimatedSpriteRenderer>();
             if (player != null) Object.Destroy(player);
         }
@@ -887,6 +892,11 @@ namespace CUCoreLib.Patches
                     __instance.itemImg.rectTransform.sizeDelta =
                         PlayerCamera.ImageSizeDelta(sprite.texture, 3f, __instance.maxImageSize) *
                         ResolveInventoryIconScale(item, def);
+                    var fillTransform = __instance.transform.Find("Waterfill");
+                    if (fillTransform != null)
+                    {
+                        fillTransform.localScale = Vector3.one * ResolveInventoryIconScale(item, def);
+                    }
                 }
 
                 if (animated) return;
