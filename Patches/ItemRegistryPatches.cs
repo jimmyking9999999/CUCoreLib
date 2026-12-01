@@ -558,6 +558,11 @@ namespace CUCoreLib.Patches
             }
 
             fillRenderer.sprite = fillSprite;
+            if (waterContainer.TryGetComponent<Item>(out Item item))
+            {
+                float scale = ResolveSpriteScale(item, def);
+                fillRenderer.transform.localScale = new Vector3(scale, scale, scale);
+            }
             var player = fillRenderer.GetComponent<AnimatedSpriteRenderer>();
             if (player != null) Object.Destroy(player);
         }
