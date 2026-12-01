@@ -902,7 +902,11 @@ namespace CUCoreLib.Patches
                     __instance.itemImg.rectTransform.sizeDelta =
                         PlayerCamera.ImageSizeDelta(sprite.texture, 3f, __instance.maxImageSize) *
                         ResolveInventoryIconScale(item, def);
-                    __instance.transform.GetChild(0).localScale = Vector3.one * ResolveInventoryIconScale(item, def);
+                    var fillTransform = __instance.transform.Find("Waterfill");
+                    if (fillTransform != null)
+                    {
+                        fillTransform.localScale = Vector3.one * ResolveInventoryIconScale(item, def);
+                    }
                 }
 
                 if (animated) return;
