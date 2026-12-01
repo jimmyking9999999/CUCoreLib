@@ -70,7 +70,7 @@ namespace CUCoreLib.Patches
         }
 
 
-        // Visuals & logic 
+        // Visuals & logic
         [HarmonyPatch("Start")]
         [HarmonyPostfix]
         private static void ApplyItemLogic(Item __instance)
@@ -1010,14 +1010,12 @@ namespace CUCoreLib.Patches
 
             if ((stats.decayInfo & 1) != 0 && __instance.container == null)
             {
-                WarnInvalidDecayConfiguration(__instance,
-                    "uses NoDecayWithoutContainerItem but has no Container component; skipping decay update");
+
                 return false;
             }
 
             if ((stats.decayInfo & 0x10) == 0 || __instance.battery != null) return true;
-            WarnInvalidDecayConfiguration(__instance,
-                "uses BatteryDecay but has no BatteryItem component; skipping decay update");
+
             return false;
 
         }

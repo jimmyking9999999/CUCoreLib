@@ -24,7 +24,6 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - NOTE: Loops and calls into your own mod's code will not work, those items stay unusable for them as before
 - Added `CraftingTabRegistry.Register(id, icon, displayName, description)` for your own crafting menu tab!. It returns the `Recipes.RecipeCategory` to put on your recipes' `category`, for use. See https://cucorelib.jimmyking.dev/docs/recipe/ for more info.
 - Added `WoundViewRegistry.RegisterLimbIcon(...)` for your own limb condition icons in the health panel, with an optional hover tooltip. See https://cucorelib.jimmyking.dev/docs/limb-statuses/ !
-- Added `limb.TryGetStatus<T>(out status)`, which reads a limb status without creating it (`GetStatus` creates an empty one that then gets saved)
 - Added many additional hook locations to CUCoreUtils.
 - That is, `OnCrafted`, `OnEat`, `OnDrink`, `OnItemPickup`, `OnWearableEquip`, `OnWearableRemove`, `OnItemHover`, `OnItemHoverDrop`, `OnItemUse`, `OnItemDrop`, `OnLevelUp`, `OnDamaged(limb, damage)`, and `OnRunStart(loadedSave)`.
 
@@ -34,6 +33,7 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Editing the `Recipe` you registered or `Recipes.recipes` directly (e.g. `recipe.INT = 0`) no longer applies. Use `CUCoreUtils.EditRecipe` instead!
 - `ModOptionDefinition.Keybind` settings are now local-only by default. Whoops...
 - Structures are batched rather then using `WorldGeneration.SetBlock`, which increases speeds up to 20x, but prevents chunk redraws between the first and last.
+- `CustomLiquidTileInfo.Texture` is now a `LiquidTileTexture`
 
 ### Fixes
 - Added `FractionalSpawnFrequency = 0.2f`, as a field (with priority over SpawnFrequency)
@@ -42,7 +42,7 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Registered structures now place their blocks much faster, as they no longer redraw a whole chunk per block
 - Text mod options are no longer capped at 10 characters
 - Several MP compat adjustments & QoL
-- Modded items from a host you joined no longer bleed into your own runs or lobbies. Their items are removed, and any of your items they overwrote are restored, when you start your own world
+- Some instances of modded items from a host you joined should longer bleed into your own runs or lobbies
 
 # v1.1 (Stable. Fullgame! Yay!)
 - Note: v1.1 is the last release that promises Demo support, so new changes or APIs added after this update (v1.2 or higher) can break on a Demo install

@@ -22,6 +22,24 @@ namespace CUCoreLib.Data
         public bool InWater;
     }
 
+    public readonly struct LiquidTileTexture
+    {
+        public readonly string Path;
+        public readonly Texture2D Image;
+
+        private LiquidTileTexture(string path, Texture2D image)
+        {
+            Path = path;
+            Image = image;
+        }
+
+        public static implicit operator LiquidTileTexture(string path) => new LiquidTileTexture(path, null);
+        public static implicit operator LiquidTileTexture(Texture2D image) => new LiquidTileTexture(null, image);
+        public static implicit operator LiquidTileTexture(Sprite sprite) => new LiquidTileTexture(null, sprite != null ? sprite.texture : null);
+
+        public override string ToString() => Image != null ? Image.name : Path;
+    }
+
     public class CustomLiquidTileInfo
     {
         public string LiquidId;
@@ -38,7 +56,7 @@ namespace CUCoreLib.Data
         public LiquidTileVisualMode VisualMode = LiquidTileVisualMode.ExistingLiquidPlusTint;
         public byte ExistingVisualLiquidByte = 1;
         public Color Tint = Color.white;
-        public string Texture;
+        public LiquidTileTexture Texture;
         public float Opacity = 0.7f;
         public Material VisualMaterial;
         public Sprite VisualSprite;

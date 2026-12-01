@@ -102,8 +102,7 @@ namespace CUCoreLib.ContentReload
             {
                 CUCoreLibPlugin.Log?.LogWarning(
                     "EnableHotReload('" + normalizedModGuid +
-                    "') was ignored: that GUID does not match a loaded plugin's [BepInPlugin] GUID. " +
-                    "The calling plugin keeps loading normally; hot reload stays disabled for it.");
+                    "') was ignored: that GUID does not match a loaded plugin's [BepInPlugin] GUID!");
                 return;
             }
 

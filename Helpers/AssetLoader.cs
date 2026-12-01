@@ -622,8 +622,6 @@ namespace CUCoreLib.Helpers
 
         /// <summary>
         /// Reads an embedded Aseprite .ase/.aseprite file and registers its frames as a looping animation.
-        /// The file's timeline — its tags, its per-frame durations, its layers — drives the animation,
-        /// so a looping icon is authored in Aseprite rather than as a PNG strip a script assembles.
         /// </summary>
         /// <param name="id">The animation id to register under (used by IconAnimationId, SpriteAnimationId, etc.).</param>
         /// <param name="resourcePath">Embedded resource path (e.g. "images.Items.foo.ase").</param>
@@ -965,7 +963,7 @@ namespace CUCoreLib.Helpers
 
             var player = image.GetComponent<AnimatedImage>();
             if (player == null) player = image.gameObject.AddComponent<AnimatedImage>();
-            
+
             if (player.AnimationId == animationId && player.Animation == animation) return true;
 
             player.SetAnimation(animationId, animation);
@@ -1806,7 +1804,7 @@ namespace CUCoreLib.Helpers
                 if (depth != 32 || width <= 0 || height <= 0 || frameCount == 0)
                 {
                     Logger?.LogError($"LoadAsepriteAnimation: '{resource}' is {depth}-bit. Only RGB (32-bit) " +
-                                     "files carry per-pixel colour and alpha; use Sprite > Convert to > RGB Color.");
+                                     "files carry per-pixel colour and alpha! Go to Sprite > Convert to > RGB Color.");
                     return false;
                 }
 
@@ -2161,7 +2159,7 @@ namespace CUCoreLib.Helpers
             foreach (var index in order) total += Math.Max(1, frames[index].DurationMs);
             if (order.Select(index => frames[index].DurationMs).Distinct().Count() > 1)
             {
-                // 
+                //
             }
 
             return 1000f / (total / (float)order.Count);

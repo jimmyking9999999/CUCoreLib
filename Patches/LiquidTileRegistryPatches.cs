@@ -110,6 +110,31 @@ namespace CUCoreLib.Patches
             return !LiquidTileRegistry.TryDrinkLiquid(pos, body);
         }
 
+        private static readonly AccessTools.FieldRef<LiquidAffect, Body> LiquidAffectBody =
+            AccessTools.FieldRefAccess<LiquidAffect, Body>("body");
+
+        [HarmonyPatch(typeof(LiquidAffect), "FixedUpdate")]
+        [HarmonyPrefix]
+        private static void SaveWetnessOnCustomTile(LiquidAffect __instance, out float __state)
+        {
+            __state = float.NaN;
+            var body = LiquidAffectBody(__instance);
+            if (body == null || FluidManager.main == null || WorldGeneration.world == null) return;
+
+            var pos = WorldGeneration.world.WorldToBlockPos(__instance.transform.position);
+            if (LiquidTileRegistry.IsCustomWorldByte(FluidManager.main.GetLiquid(pos.x, pos.y)))
+                __state = body.wetness;
+        }
+
+        [HarmonyPatch(typeof(LiquidAffect), "FixedUpdate")]
+        [HarmonyPostfix]
+        private static void RestoreWetnessOnCustomTile(LiquidAffect __instance, float __state)
+        {
+            if (float.IsNaN(__state)) return;
+            var body = LiquidAffectBody(__instance);
+            if (body != null) body.wetness = __state;
+        }
+
         [HarmonyPatch(typeof(Body), "HandleVariableUpdates")]
         [HarmonyPostfix]
         private static void ApplyCustomLiquidTouch(Body __instance)

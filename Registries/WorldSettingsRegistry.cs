@@ -190,7 +190,7 @@ namespace CUCoreLib.Registries
             foreach (Action refresh in Refreshers)
             {
                 try { refresh(); }
-                catch (Exception ex) { CUCoreLibPlugin.Log?.LogWarning($"[WorldSettings] Display refresh failed: {ex.Message}"); }
+                catch (Exception ex) { CUCoreLibPlugin.Log?.LogWarning($"Setting display refresh failed: {ex.Message}"); }
             }
         }
 
@@ -211,7 +211,7 @@ namespace CUCoreLib.Registries
             }
             catch (Exception ex)
             {
-                CUCoreLibPlugin.Log?.LogError($"[WorldSettings] Apply for '{setting.Id}' failed: {ex}");
+                CUCoreLibPlugin.Log?.LogError($"Setting apply for '{setting.Id}' failed: {ex}");
             }
         }
         private static object Coerce(WorldSettingDefinition setting, object value)

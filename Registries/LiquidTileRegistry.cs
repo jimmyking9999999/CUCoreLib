@@ -125,21 +125,22 @@ namespace CUCoreLib.Registries
             if (!LiquidExists(info.FillLiquidId))
                 WarnUnknownLogicalLiquid(id, info.FillLiquidId, nameof(info.FillLiquidId));
 
-            if (sourceAssembly != null && (info.Texture != info.LoadedTexturePath ||
-                sourceAssembly != info.TextureAssembly || (!string.IsNullOrWhiteSpace(info.Texture) && info.SurfaceTexture == null)))
+            var texturePath = info.Texture.Path;
+            if (sourceAssembly != null && (texturePath != info.LoadedTexturePath ||
+                sourceAssembly != info.TextureAssembly || (!string.IsNullOrWhiteSpace(texturePath) && info.SurfaceTexture == null)))
             {
                 Object.Destroy(info.SurfaceMaterial);
                 Object.Destroy(info.SurfaceTexture);
                 info.SurfaceMaterial = null;
                 info.SurfaceTexture = null;
                 info.SurfaceMaterialAttempted = false;
-                info.LoadedTexturePath = info.Texture;
+                info.LoadedTexturePath = texturePath;
                 info.TextureAssembly = sourceAssembly;
-                if (!string.IsNullOrWhiteSpace(info.Texture))
+                if (!string.IsNullOrWhiteSpace(texturePath))
                 {
-                    info.SurfaceTexture = LiquidVisualHelper.LoadTileTexture(info.Texture, sourceAssembly);
+                    info.SurfaceTexture = LiquidVisualHelper.LoadTileTexture(texturePath, sourceAssembly);
                     if (info.SurfaceTexture == null)
-                        CUCoreLibPlugin.Log?.LogWarning("Liquid tile '" + id + "' could not load Texture '" + info.Texture + "'; using its existing visual settings.");
+                        CUCoreLibPlugin.Log?.LogWarning("Liquid tile '" + id + "' could not load Texture '" + texturePath + "'");
                 }
             }
 
@@ -652,8 +653,7 @@ namespace CUCoreLib.Registries
                     ExistingVisualLiquidByte = (byte)(obj.Value<int?>("existingVisualLiquidByte") ?? 1),
                     Tint = NetworkSnapshotSerialization.ReadColor(obj["tint"], Color.white),
                     Opacity = obj.Value<float?>("opacity") ?? 0.7f,
-                    // Texture paths are local assets, never filenames supplied by a remote host.
-                    Texture = localInfo?.Texture,
+                    Texture = localInfo != null ? localInfo.Texture : default,
                     SurfaceTexture = localInfo?.SurfaceTexture,
                     SurfaceMaterial = localInfo?.SurfaceMaterial,
                     SurfaceMaterialAttempted = localInfo?.SurfaceMaterialAttempted ?? false,
@@ -800,7 +800,7 @@ namespace CUCoreLib.Registries
             if (!TryGetTileInfo(worldByte, out var info) || info == null)
                 return 0;
 
-            if (info.SurfaceTexture != null)
+            if (ResolveSurfaceTexture(info) != null)
             {
                 var magmaIndex = LiquidVisualHelper.FindMagmaPrefabIndex(manager);
                 if (magmaIndex >= 0) return magmaIndex;
@@ -824,21 +824,21 @@ namespace CUCoreLib.Registries
             var renderer = instance.GetComponent<ParticleSystemRenderer>();
             if (renderer == null) return;
 
-            if (info.SurfaceTexture != null && !info.SurfaceMaterialAttempted)
+            var surfaceTexture = ResolveSurfaceTexture(info);
+            if (surfaceTexture != null && !info.SurfaceMaterialAttempted)
             {
                 info.SurfaceMaterialAttempted = true;
                 var magmaIndex = LiquidVisualHelper.FindMagmaPrefabIndex(manager);
                 if (magmaIndex >= 0)
                 {
+                    // todo: mods currently always need repeat
+                    surfaceTexture.wrapMode = TextureWrapMode.Repeat;
                     var magma = manager.LiquidParticlePrefabs[magmaIndex].GetComponent<ParticleSystemRenderer>().sharedMaterial;
                     info.SurfaceMaterial = new Material(magma);
-                    info.SurfaceMaterial.SetTexture("_MagmaTex", info.SurfaceTexture);
+                    info.SurfaceMaterial.SetTexture("_MagmaTex", surfaceTexture);
                     info.SurfaceMaterial.SetTexture("_EmmisTex", Texture2D.blackTexture);
                 }
-                else
-                {
-                    CUCoreLibPlugin.Log?.LogWarning("No magma visual found for liquid tile Texture '" + info.Texture + "'; using its existing visual settings.");
-                }
+
             }
             if (info.SurfaceMaterial != null)
             {
@@ -853,31 +853,19 @@ namespace CUCoreLib.Registries
                     if (info.VisualMaterial != null)
                         renderer.sharedMaterial = new Material(info.VisualMaterial);
                     break;
-                case LiquidTileVisualMode.Sprite:
-                    if (info.VisualSprite != null && renderer.sharedMaterial != null)
-                    {
-                        var spriteMaterial = new Material(renderer.sharedMaterial)
-                        {
-                            mainTexture = info.VisualSprite.texture
-                        };
-                        renderer.sharedMaterial = spriteMaterial;
-                    }
-
-                    break;
-                case LiquidTileVisualMode.HighResImageGenerated:
-                    if (info.HighResImage != null && renderer.sharedMaterial != null)
-                    {
-                        var highResMaterial = new Material(renderer.sharedMaterial)
-                        {
-                            mainTexture = info.HighResImage
-                        };
-                        renderer.sharedMaterial = highResMaterial;
-                    }
-
-                    break;
             }
             if (renderer.sharedMaterial != originalMaterial)
                 OwnedVisualMaterials[renderer] = renderer.sharedMaterial;
+        }
+
+        //  _MainTex resolution
+        private static Texture2D ResolveSurfaceTexture(CustomLiquidTileInfo info)
+        {
+            if (info.SurfaceTexture != null) return info.SurfaceTexture;
+            if (info.Texture.Image != null) return info.Texture.Image;
+            if (info.VisualMode == LiquidTileVisualMode.Sprite && info.VisualSprite != null) return info.VisualSprite.texture;
+            if (info.VisualMode == LiquidTileVisualMode.HighResImageGenerated) return info.HighResImage;
+            return null;
         }
 
         private static Color ResolveDisplayColor(byte worldByte, CustomLiquidTileInfo info)

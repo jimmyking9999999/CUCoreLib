@@ -104,10 +104,12 @@ By default, the pool looks like water tinted with the liquid's color. Change the
 LiquidTileRegistry.Register("acidbrinepool", new CustomLiquidTileInfo
 {
     LiquidId = "acidbrine",
-    Texture = "Images.acidbrine-surface.png", // embedded resource, or a file path. Tiling. 
-    Opacity = 0.5f                             // default 0.7f
+    Texture = "Images.acidbrine-surface.png", // embedded resource, file path, Sprite or Texture2D. Tiling. 
+    Opacity = 0.5f                             // default 0.7f. Only applies with a texture
 });
 ```
+
+`Texture` also takes an image you already loaded, e.g. `Texture = AssetLoader.LoadSpriteFromPluginFolder(Plugin.MyPlugin, "liquids/acid.png")`. A `Sprite` uses its whole texture, so don't pass one cut from a spritesheet.
 
 - **The texture must tile seamlessly**: it repeats once per world cell, and CUCoreLib does not hide seams for you.
 - Textures are not sent over multiplayer (yet), so every player needs the mod installed. 
@@ -119,7 +121,7 @@ LiquidTileRegistry.Register("acidbrinepool", new CustomLiquidTileInfo
 | --- | --- |
 | `Tint` | Color multiplier on the liquid's color. |
 | `ExistingVisualLiquidByte` | Which vanilla liquid to copy the look of. `1` (water) by default. |
-| `VisualMode` | Without a `Texture`: `ExistingLiquidPlusTint` (default), `Material`, `Sprite`, or `HighResImageGenerated`. |
+| `VisualMode` | Without a `Texture`: `ExistingLiquidPlusTint` (default), `Material`, `Sprite`, or `HighResImageGenerated`. `Sprite` and `HighResImageGenerated` behave like `Texture`. |
 | `VisualMaterial` / `VisualSprite` / `HighResImage` | The material, sprite, or texture for those modes. |
 
 - If a wrapper library registers on behalf of another mod, pass the owning assembly with `Register(id, info, assembly)` so `Texture` is found in the right place.

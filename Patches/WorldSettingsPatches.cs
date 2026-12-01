@@ -31,7 +31,7 @@ namespace CUCoreLib.Patches
 
         [HarmonyPatch(typeof(PreRunScript), "CopyToClipboard")]
         [HarmonyPostfix]
-        [HarmonyPriority(Priority.First)] 
+        [HarmonyPriority(Priority.First)]
         private static void CopyToClipboard_Postfix()
         {
             if (!HasPersistedSettings) return;
@@ -80,7 +80,7 @@ namespace CUCoreLib.Patches
         [HarmonyPatch(typeof(PreRunScript), "Start")]
         [HarmonyPostfix]
         [HarmonyPriority(Priority.Last)]
-        [HarmonyAfter("org.bepinex.plugins.qol.worldsettings")] 
+        [HarmonyAfter("org.bepinex.plugins.qol.worldsettings")]
         private static void PreRunScript_Start_Postfix(PreRunScript __instance)
         {
             if (RegisteredSettings.Count == 0 || __instance == null || __instance.customSettingContent == null) return;
@@ -92,9 +92,8 @@ namespace CUCoreLib.Patches
             {
                 BuildRows(__instance.customSettingContent);
             }
-            catch (Exception ex)
+            catch /*(Exception ex)*/
             {
-                CUCoreLibPlugin.Log?.LogError($"[WorldSettings] Failed to build rows: {ex}");
             }
         }
 
@@ -127,7 +126,7 @@ namespace CUCoreLib.Patches
             string Section(WorldSettingCategory? category) => category?.ToString().ToLowerInvariant();
             foreach (CategoryEntry category in CustomCategories.Where(c => c.Anchor != null && !knownGroups.Contains(Section(c.Anchor))))
             {
-                CUCoreLibPlugin.Log?.LogWarning($"[WorldSettings] Vanilla section '{category.Anchor}' not found for '{category.Name}'; placing it at the top.");
+                CUCoreLibPlugin.Log?.LogWarning($"Vanilla setting section '{category.Anchor}' not found for '{category.Name}'!");
             }
             bool AtTop(CategoryEntry category) => category.Anchor == null || !knownGroups.Contains(Section(category.Anchor));
 
@@ -239,7 +238,7 @@ namespace CUCoreLib.Patches
                     input.onEndEdit.AddListener(text =>
                     {
                         Set(setting.Id, ParseInput(setting, text));
-                        input.SetTextWithoutNotify(InputText(setting)); 
+                        input.SetTextWithoutNotify(InputText(setting));
                     });
                     return obj;
                 }
@@ -395,7 +394,7 @@ namespace CUCoreLib.Patches
             button.onClick.AddListener(() =>
             {
                 try { setting.OnClick?.Invoke(); }
-                catch (Exception ex) { CUCoreLibPlugin.Log?.LogError($"[WorldSettings] Button '{setting.Id}' failed: {ex}"); }
+                catch (Exception ex) { CUCoreLibPlugin.Log?.LogError($"Button '{setting.Id}' failed: {ex}"); }
             });
         }
 

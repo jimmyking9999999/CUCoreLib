@@ -15,9 +15,9 @@ using HarmonyLib;
 
 namespace CUCoreLib
 {
-    [BepInPlugin(GUID, MODNAME, VERSION)] 
+    [BepInPlugin(GUID, MODNAME, VERSION)]
     // Why would you rename this
-    [BepInDependency("CasualtiesMP", BepInDependency.DependencyFlags.SoftDependency)] 
+    [BepInDependency("CasualtiesMP", BepInDependency.DependencyFlags.SoftDependency)]
     public class CUCoreLibPlugin : BaseUnityPlugin
     {
         public const string GUID = "net.cucorelib";
@@ -65,7 +65,6 @@ namespace CUCoreLib
             var lockTaken = EnterSharedConfigMutex();
             if (!lockTaken)
             {
-                Log?.LogWarning("CUCoreLib config is busy; '" + section + "." + key + "' was not saved.");
                 return config.Bind(section, key, defaultValue, description);
             }
 
@@ -94,7 +93,6 @@ namespace CUCoreLib
             var lockTaken = EnterSharedConfigMutex();
             if (!lockTaken)
             {
-                Log?.LogWarning("CUCoreLib config is busy; its latest changes were not saved.");
                 return;
             }
 
