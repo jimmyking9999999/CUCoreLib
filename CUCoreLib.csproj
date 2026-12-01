@@ -205,6 +205,7 @@
         <Compile Include="Data\RegisteredSpriteAnimation.cs"/>
         <Compile Include="Data\StatusBase.cs"/>
         <Compile Include="Data\StatusMoodleDefinition.cs"/>
+        <Compile Include="Data\WoundViewIconDefinition.cs"/>
         <Compile Include="Data\StatusOptionsAttribute.cs"/>
         <Compile Include="Data\TileGenerationStyle.cs"/>
         <Compile Include="Data\CustomRecipe.cs"/>
@@ -268,6 +269,7 @@
         <Compile Include="Patches\LiquidTileRegistryPatches.cs"/>
         <Compile Include="Patches\ModOptionsPatches.cs"/>
         <Compile Include="Patches\MoodleManagerPatches.cs"/>
+        <Compile Include="Patches\WoundViewPatches.cs"/>
         <Compile Include="Patches\PlayerEventPatches.cs"/>
         <Compile Include="Patches\ItemLootPoolPatch.cs"/>
         <Compile Include="Patches\RecipeRegistryPatches.cs"/>
@@ -287,6 +289,7 @@
         <Compile Include="Registries\LiquidTileRegistry.cs"/>
         <Compile Include="Registries\ModOptionsRegistry.cs"/>
         <Compile Include="Registries\MoodleRegistry.cs"/>
+        <Compile Include="Registries\WoundViewRegistry.cs"/>
         <Compile Include="Registries\LocaleRegistry.cs"/>
         <Compile Include="Registries\RecipeRegistry.cs"/>
         <Compile Include="Registries\CraftingTabRegistry.cs"/>

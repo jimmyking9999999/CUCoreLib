@@ -17,6 +17,13 @@ namespace CUCoreLib.Helpers
             return StatusRegistry.Get(limb).Get<TStatus>();
         }
 
+        public static bool TryGetStatus<TStatus>(this Limb limb, out TStatus status)
+            where TStatus : LimbStatus
+        {
+            status = null;
+            return limb != null && StatusRegistry.Get(limb).TryGet(out status);
+        }
+
         internal static BodyFormulaData GetBodyFormulaData(this Body body)
         {
             return StatusRegistry.Get(body).Get<BodyFormulaData>();

@@ -2,7 +2,101 @@
 title: "Woundview"
 label: "Woundview"
 crumb: "Player"
-lead: "Planned documentation for limb-specific status effects."
-draft: true
+lead: "Add your own condition icons to a limb in the health panel, with an optional hover tooltip."
+description: "Add custom limb condition icons and tooltips to the Casualties: Unknown health panel (WoundView) with CUCoreLib."
 ---
-This guide is planned, but it has not been written yet.
+## Adding a limb icon
+
+Create your own custom woundview icons in the health menu.
+
+`WoundViewRegistry.RegisterLimbIcon` allows you to add a visual status indicator for limb statuses, like vanilla's bleeding, infection, limb fracture, etc..
+
+Note: Register **once** (e.g. in `Awake`)
+
+```csharp
+private static readonly Sprite FrostbiteIcon = AssetLoader.LoadEmbeddedSprite("Images.frostbite.png");
+
+WoundViewRegistry.RegisterLimbIcon(limb =>
+{
+    if (!limb.TryGetComponent<FrostbiteLimb>(out var frost)) return null;
+    return new WoundViewIconDefinition
+    {
+        Icon = FrostbiteIcon,
+        Color = Color.Lerp(Color.white, Color.cyan, frost.severity),
+        TooltipName = "Frostbite",
+        TooltipDescription = "Your " + limb.fullName + " is going numb."
+    };
+});
+```
+
+<img src="/images/woundview-ingame.png" alt="Custom hexed and marked icons at the end of a limb's wound row, after vanilla's broken bone and shrapnel icons" class="screenshot" />
+
+Your icons fan out with vanilla's when the limb is hovered, are hidden in armor mode, and are never drawn on a missing limb.
+
+---
+
+## Icon options
+
+| Property | Default | What it does |
+| --- | --- | --- |
+| `Icon` | | Your `Sprite`. Sized like vanilla's icons; sprites loaded at the default 8 or 100 PPU are converted for you. |
+| `Color` | `white` | Tint, the way vanilla fades its icons by severity. |
+| `TooltipName` | | Hover title. Leave empty for no tooltip, like vanilla's icons. |
+| `TooltipDescription` | | Hover text under the title. |
+
+Tooltip text is shown as-is, so pass already-[localized](/docs/locale/) text!
+
+---
+
+## From a limb status
+
+If the condition is a CCL [limb status](/docs/statuses/), use the generic overload. It'll give you the status the same way `MoodleRegistry.RegisterLimb` does.
+
+```csharp
+WoundViewRegistry.RegisterLimbIcon<FrostbiteStatus>((limb, status) =>
+    status.Severity > 0f
+        ? new WoundViewIconDefinition { Icon = FrostbiteIcon, TooltipName = "Frostbite" }
+        : null);
+```
+
+
+---
+
+{/* Code shown in the side panel */}
+
+```csharp panel title="FrostbiteIcon.cs"
+using CUCoreLib.Data;
+using CUCoreLib.Helpers;
+using CUCoreLib.Registries;
+using UnityEngine;
+
+public sealed class FrostbiteStatus : LimbStatus
+{
+    public float Severity;
+    // 0-1, set by your own logic!
+}
+
+public static class FrostbiteIcon
+{
+    // Load the icon once
+    private static readonly Sprite Icon = AssetLoader.LoadEmbeddedSprite("Images.frostbite.png");
+
+    // Call once from your plugin's Awake
+    public static void Register()
+    {
+        WoundViewRegistry.RegisterLimbIcon<FrostbiteStatus>((limb, status) =>
+        {
+            if (status.Severity <= 0f) return null;
+
+            return new WoundViewIconDefinition
+            {
+                Icon = Icon,
+                // White when mild to blue when severe
+                Color = Color.Lerp(Color.white, new Color32(54, 137, 255, 255), status.Severity),
+                TooltipName = "Frostbite",
+                TooltipDescription = "Your " + limb.fullName + " is going numb. Warm it up!"
+            };
+        });
+    }
+}
+```

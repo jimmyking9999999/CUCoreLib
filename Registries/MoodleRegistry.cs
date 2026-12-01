@@ -406,7 +406,7 @@ namespace CUCoreLib.Registries
             }
         }
 
-        private static Sprite NormalizeIconSprite(Sprite iconSprite)
+        internal static Sprite NormalizeIconSprite(Sprite iconSprite)
         {
             if (iconSprite == null) return null;
 

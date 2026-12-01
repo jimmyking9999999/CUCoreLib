@@ -23,6 +23,8 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Some currently supported scripts include: `if`/`else` flow control, number fields, public game methods on the body/item/their game components (e.g. `body.Eat`, `body.Attack(new AttackInfo{...})`, `GetOrAddComponent<Painkillers>()`), `Mathf`, `Random`, sprite swaps (CUCoreUtils), `Sound.Play`.
 - NOTE: Loops and calls into your own mod's code will not work, those items stay unusable for them as before
 - Added `CraftingTabRegistry.Register(id, icon, displayName, description)` for your own crafting menu tab!. It returns the `Recipes.RecipeCategory` to put on your recipes' `category`, for use. See https://cucorelib.jimmyking.dev/docs/recipe/ for more info.
+- Added `WoundViewRegistry.RegisterLimbIcon(...)` for your own limb condition icons in the health panel, with an optional hover tooltip. See https://cucorelib.jimmyking.dev/docs/limb-statuses/ !
+- Added `limb.TryGetStatus<T>(out status)`, which reads a limb status without creating it (`GetStatus` creates an empty one that then gets saved)
 
 ### Changes
 -  !! Custom recipes are now injected as fresh copies each run, matching vanilla !!

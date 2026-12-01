@@ -321,6 +321,13 @@ namespace CUCoreLib.Registries
                 if (restored != null) _entries[type] = restored;
             }
 
+            public bool TryGet<TStatus>(out TStatus status) where TStatus : LimbStatus
+            {
+                var found = _entries.TryGetValue(typeof(TStatus), out var value);
+                status = found ? (TStatus)value : null;
+                return found;
+            }
+
             public TStatus Get<TStatus>() where TStatus : LimbStatus, new()
             {
                 var type = typeof(TStatus);
