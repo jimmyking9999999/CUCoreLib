@@ -390,3 +390,8 @@ UIWebapp/
 
 # RSA-SHA256 (PKCS#1 v1.5) signature, for future use
 UpdateSignature.cs
+
+# OpenSpec + local agent session files
+openspec/
+.opencode/
+AGENTS.md

@@ -10,6 +10,8 @@ I figured that this would be nice to have, as to easily take a look at everythin
 # v1.2 (Nightly)
 
 ### New Stuff!
+- Added `RecipeRegistry.EditVanillaRecipes(resultId, edit)` and `RecipeRegistry.EditVanillaRecipes(match, edit)` for modifying existing vanilla recipes in place.
+- Vanilla recipe edits now compose in queue order across result-ID and predicate targeting.
 - Added `CUCoreUtils.EditRecipe(resultId, edit)` and `CUCoreUtils.EditRecipes(match, edit)` to edit vanilla or custom recipes, and `RecipeRegistry.Register(recipe, isUnlocked)`, `CUCoreUtils.LockRecipe(resultId, isUnlocked)` and `RecipeRegistry.SetUnlockCondition(recipe, isUnlocked)` for hidden recipes (e.g. MERC scarf)
 - Added `BandageProperties.MuscleHealAmount` (default 0) for bandages that heal muscle over time, like the bruise kit
 - Added `CUCoreUtils.SetItemLight(item, light)` to change an item's light at runtime. `null` restores the registered `Light`
