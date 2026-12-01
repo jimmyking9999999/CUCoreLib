@@ -67,6 +67,35 @@ During these events, `EventPlayer` is the affected player, and `GiveItem` gives 
 CUCoreUtils.OnLastStand += () => CUCoreUtils.GiveItem("sterilizedbandage", 1);
 ```
 
+### Item events
+
+These pass the item involved! Each one also has a `...Player` version (`OnEatPlayer`, `OnItemPickupPlayer`, ...) with the player's `Body` as the first argument, which fires for every player.
+
+| Event | When it fires |
+| --- | --- |
+| `OnCrafted(recipe, results)` | After a recipe is crafted. `results` are the spawned items (empty on a critical fail, or a liquid poured into a container you already had). |
+| `OnEat(item)` | After eating. `item` is the food, or `null` if no item was being used. |
+| `OnDrink(item)` | Once per sip. `item` is the container, or `null` when drinking from the ground (Holding S). |
+| `OnItemPickup(item)` | When an item enters the inventory (a slot, or a held/worn container). Moving items around inside the inventory doesn't count. |
+| `OnWearableEquip(item)` / `OnWearableRemove(item)` | When a wearable is put on / comes off, including losing the limb. |
+| `OnItemHover(item)` | Once when the mouse moves onto an item, in the world or the inventory. |
+| `OnItemHoverDrop(dragged, target)` | When a dragged item is released onto another item, before the game handles the drop. |
+| `OnItemUse(item)` | After an item is used: left click in hand, or the inventory's use circle. |
+| `OnItemDrop(item)` | When an item leaves the inventory: dropped, dragged out, or let go while passing out. |
+| `OnLevelUp(skill, oldLevel, newLevel)` | When a skill (`CUCoreUtils.SkillStat.STR` / `RES` / `INT`) levels up. |
+| `OnDamaged(limb, damage)` | When a limb loses skin + muscle health, from any source. A hit fires once; slow drains (bleeding, infection) fire each time they add up to 1 point. Bone breaks and dislocations aren't health loss, so they don't fire it. |
+
+
+```csharp
+CUCoreUtils.OnEat += food =>
+{
+    if (food != null && food.id == "cactusflesh") CUCoreUtils.Talk("Ow!");
+};
+
+CUCoreUtils.OnWearableEquipPlayer += (body, item) =>
+    Logger.LogInfo($"{body.name} put on {item.id}");
+```
+
 ---
 
 ## Items
@@ -111,7 +140,7 @@ AssetLoader.RegisterFrameAnimation("mymod.radio", frames, framesPerSecond: 8f);
 
 ## Mod version checks
 
-`CheckModVersion` compares a loaded mod's version with the latest one published on Nexus or Thunderstore, and logs a warning to the BepInEx log and in-game console if it's out of date. 
+`CheckModVersion` compares a loaded mod's version with the latest one published on Nexus or Thunderstore, and logs a warning to the BepInEx log and in-game console if it's out of date.
 
 Note: It compares the version in your `[BepInPlugin]`, not the Nexus page's version label.
 

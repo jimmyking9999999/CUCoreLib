@@ -271,6 +271,7 @@
         <Compile Include="Patches\MoodleManagerPatches.cs"/>
         <Compile Include="Patches\WoundViewPatches.cs"/>
         <Compile Include="Patches\PlayerEventPatches.cs"/>
+        <Compile Include="Patches\ItemEventPatches.cs"/>
         <Compile Include="Patches\ItemLootPoolPatch.cs"/>
         <Compile Include="Patches\RecipeRegistryPatches.cs"/>
         <Compile Include="Patches\SaveSystemPatches.cs"/>

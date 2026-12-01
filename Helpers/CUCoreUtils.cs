@@ -189,6 +189,146 @@ namespace CUCoreLib.Helpers
         public static event Action OnLastStand;
 
         /// <summary>
+        /// Invoked after the local player crafts a recipe, with the spawned result items.
+        /// The list is empty for liquid results poured into an existing container or a critical fail.
+        /// </summary>
+        public static event Action<Recipe, IReadOnlyList<Item>> OnCrafted;
+
+        /// <summary>
+        /// <see cref="OnCrafted"/> with the crafting player's body.
+        /// </summary>
+        public static event Action<Body, Recipe, IReadOnlyList<Item>> OnCraftedPlayer;
+
+        /// <summary>
+        /// Invoked after the local player eats. The item is what was being used, or null (e.g. modded).
+        /// </summary>
+        public static event Action<Item> OnEat;
+
+        /// <summary>
+        /// <see cref="OnEat"/> for every body that eats.
+        /// </summary>
+        public static event Action<Body, Item> OnEatPlayer;
+
+        /// <summary>
+        /// Invoked once per sip by the local player. The item is the drink's container, or null when drinking world liquid.
+        /// </summary>
+        public static event Action<Item> OnDrink;
+
+        /// <summary>
+        /// <see cref="OnDrink"/> for every body that drinks.
+        /// </summary>
+        public static event Action<Body, Item> OnDrinkPlayer;
+
+        /// <summary>
+        /// Invoked when an item enters the local player's inventory (a slot, or a held/worn container) from outside it.
+        /// Moving items around inside the inventory and save loading do not fire it.
+        /// </summary>
+        public static event Action<Item> OnItemPickup;
+
+        /// <summary>
+        /// <see cref="OnItemPickup"/> for every body.
+        /// </summary>
+        public static event Action<Body, Item> OnItemPickupPlayer;
+
+        /// <summary>
+        /// Invoked after the local player puts on a wearable. Save loading does not fire it.
+        /// </summary>
+        public static event Action<Item> OnWearableEquip;
+
+        /// <summary>
+        /// <see cref="OnWearableEquip"/> for every body.
+        /// </summary>
+        public static event Action<Body, Item> OnWearableEquipPlayer;
+
+        /// <summary>
+        /// Invoked after a wearable comes off the local player (taken off, or its limb was lost).
+        /// </summary>
+        public static event Action<Item> OnWearableRemove;
+
+        /// <summary>
+        /// <see cref="OnWearableRemove"/> for every body.
+        /// </summary>
+        public static event Action<Body, Item> OnWearableRemovePlayer;
+
+        /// <summary>
+        /// Invoked once when the mouse starts hovering an item, in the world or in the inventory UI.
+        /// </summary>
+        public static event Action<Item> OnItemHover;
+
+        /// <summary>
+        /// <see cref="OnItemHover"/> with the local player's body.
+        /// </summary>
+        public static event Action<Body, Item> OnItemHoverPlayer;
+
+        /// <summary>
+        /// Invoked when a dragged item is released over another item (dragged, target), before vanilla handles the drop.
+        /// </summary>
+        public static event Action<Item, Item> OnItemHoverDrop;
+
+        /// <summary>
+        /// <see cref="OnItemHoverDrop"/> with the local player's body.
+        /// </summary>
+        public static event Action<Body, Item, Item> OnItemHoverDropPlayer;
+
+        /// <summary>
+        /// Invoked after the local player uses an item (left click in hand, or the inventory's use circle).
+        /// </summary>
+        public static event Action<Item> OnItemUse;
+
+        /// <summary>
+        /// <see cref="OnItemUse"/> for every body.
+        /// </summary>
+        public static event Action<Body, Item> OnItemUsePlayer;
+
+        /// <summary>
+        /// Invoked when an item leaves the local player's inventory (dropped, dragged out, or let go when unconscious).
+        /// Moving items around inside the inventory does not fire it.
+        /// </summary>
+        public static event Action<Item> OnItemDrop;
+
+        /// <summary>
+        /// <see cref="OnItemDrop"/> for every body.
+        /// </summary>
+        public static event Action<Body, Item> OnItemDropPlayer;
+
+        /// <summary>
+        /// Invoked once per run, when the world and player are ready. True if the run was continued from a save.
+        /// </summary>
+        public static event Action<bool> OnRunStart;
+
+        /// <summary>
+        /// Invoked when the local player's skill levels up (skill, old level, new level).
+        /// </summary>
+        public static event Action<SkillStat, int, int> OnLevelUp;
+
+        /// <summary>
+        /// <see cref="OnLevelUp"/> for every body.
+        /// </summary>
+        public static event Action<Body, SkillStat, int, int> OnLevelUpPlayer;
+
+        /// <summary>
+        /// Invoked when one of the local player's limbs loses health (skin + muscle), from any source. Per hit!
+        /// </summary>
+        public static event Action<Limb, float> OnDamaged;
+
+        /// <summary>
+        /// <see cref="OnDamaged"/> for every body.
+        /// </summary>
+        public static event Action<Body, Limb, float> OnDamagedPlayer;
+
+        internal static bool HasDamageSubscribers => OnDamaged != null || OnDamagedPlayer != null;
+
+        /// <summary>
+        /// The vanilla skills, matching <c>Skills.AddExp</c>'s stat index.
+        /// </summary>
+        public enum SkillStat
+        {
+            STR = 0,
+            RES = 1,
+            INT = 2
+        }
+
+        /// <summary>
         /// The player whose event is currently invoking a CUCoreUtils player-event callback.
         /// </summary>
         public static Body EventPlayer { get; internal set; }
@@ -216,8 +356,8 @@ namespace CUCoreLib.Helpers
 
         public static Coroutine StartCoroutine(IEnumerator routine)
         {
-            return routine == null 
-                ? null 
+            return routine == null
+                ? null
                 : CoroutineRunner.Instance.StartCoroutine(routine);
         }
 
@@ -233,6 +373,94 @@ namespace CUCoreLib.Helpers
         internal static void RaiseOnLastStand(Body player = null)
         {
             RaisePlayerEvent(OnLastStand, player);
+        }
+
+        internal static void RaiseOnCrafted(Body player, Recipe recipe, IReadOnlyList<Item> results)
+        {
+            RaisePlayerEvent(player, () =>
+            {
+                OnCraftedPlayer?.Invoke(player, recipe, results);
+                if (IsLocalPlayer(player)) OnCrafted?.Invoke(recipe, results);
+            });
+        }
+
+        internal static void RaiseOnEat(Body player, Item item) => RaiseItemEvent(OnEat, OnEatPlayer, player, item);
+        internal static void RaiseOnDrink(Body player, Item item) => RaiseItemEvent(OnDrink, OnDrinkPlayer, player, item);
+        internal static void RaiseOnItemPickup(Body player, Item item) => RaiseItemEvent(OnItemPickup, OnItemPickupPlayer, player, item);
+        internal static void RaiseOnWearableEquip(Body player, Item item) => RaiseItemEvent(OnWearableEquip, OnWearableEquipPlayer, player, item);
+        internal static void RaiseOnWearableRemove(Body player, Item item) => RaiseItemEvent(OnWearableRemove, OnWearableRemovePlayer, player, item);
+        internal static void RaiseOnItemHover(Body player, Item item) => RaiseItemEvent(OnItemHover, OnItemHoverPlayer, player, item);
+        internal static void RaiseOnItemUse(Body player, Item item) => RaiseItemEvent(OnItemUse, OnItemUsePlayer, player, item);
+        internal static void RaiseOnItemDrop(Body player, Item item) => RaiseItemEvent(OnItemDrop, OnItemDropPlayer, player, item);
+
+        internal static void RaiseOnRunStart(bool loadedSave)
+        {
+            TryGetBody(out var local);
+            RaisePlayerEvent(local, () => OnRunStart?.Invoke(loadedSave));
+        }
+
+        internal static void RaiseOnDamaged(Body player, Limb limb, float damage)
+        {
+            RaisePlayerEvent(player, () =>
+            {
+                OnDamagedPlayer?.Invoke(player, limb, damage);
+                if (IsLocalPlayer(player)) OnDamaged?.Invoke(limb, damage);
+            });
+        }
+
+        internal static void RaiseOnLevelUp(Body player, SkillStat stat, int oldLevel, int newLevel)
+        {
+            RaisePlayerEvent(player, () =>
+            {
+                OnLevelUpPlayer?.Invoke(player, stat, oldLevel, newLevel);
+                if (IsLocalPlayer(player)) OnLevelUp?.Invoke(stat, oldLevel, newLevel);
+            });
+        }
+
+        internal static void RaiseOnItemHoverDrop(Body player, Item dragged, Item target)
+        {
+            RaisePlayerEvent(player, () =>
+            {
+                OnItemHoverDropPlayer?.Invoke(player, dragged, target);
+                if (IsLocalPlayer(player)) OnItemHoverDrop?.Invoke(dragged, target);
+            });
+        }
+
+        private static bool IsLocalPlayer(Body player)
+        {
+            return TryGetBody(out var local) && ReferenceEquals(player, local);
+        }
+
+        private static void RaiseItemEvent(Action<Item> local, Action<Body, Item> any, Body player, Item item)
+        {
+            if (local == null && any == null) return;
+
+            RaisePlayerEvent(player, () =>
+            {
+                any?.Invoke(player, item);
+                if (IsLocalPlayer(player)) local?.Invoke(item);
+            });
+        }
+
+        // These run inside vanilla item/inventory methods
+        private static void RaisePlayerEvent(Body player, Action invoke)
+        {
+            if (player == null) return;
+
+            var previousPlayer = EventPlayer;
+            EventPlayer = player;
+            try
+            {
+                invoke();
+            }
+            catch (Exception ex)
+            {
+                CUCoreLibPlugin.Log?.LogError("A CUCoreUtils player event subscriber threw:\n" + ex);
+            }
+            finally
+            {
+                EventPlayer = previousPlayer;
+            }
         }
 
         private static void RaisePlayerEvent(Action callback, Body player)
@@ -689,7 +917,7 @@ namespace CUCoreLib.Helpers
         {
             GiveItem(id, count);
         }
-        
+
         public static void GiveItemSlot(string id, int slot, int count)
         {
             if (!IsInWorld() || string.IsNullOrWhiteSpace(id) || count <= 0) return;
@@ -1098,7 +1326,7 @@ namespace CUCoreLib.Helpers
         {
             InvokeMethod(instance, "LogToConsole", message);
         }
-        
+
         // try this?
         // _consoleScript are ConsoleScript Instance
         // public static void LogToConsole(string text)

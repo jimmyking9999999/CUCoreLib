@@ -25,6 +25,8 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Added `CraftingTabRegistry.Register(id, icon, displayName, description)` for your own crafting menu tab!. It returns the `Recipes.RecipeCategory` to put on your recipes' `category`, for use. See https://cucorelib.jimmyking.dev/docs/recipe/ for more info.
 - Added `WoundViewRegistry.RegisterLimbIcon(...)` for your own limb condition icons in the health panel, with an optional hover tooltip. See https://cucorelib.jimmyking.dev/docs/limb-statuses/ !
 - Added `limb.TryGetStatus<T>(out status)`, which reads a limb status without creating it (`GetStatus` creates an empty one that then gets saved)
+- Added many additional hook locations to CUCoreUtils.
+- That is, `OnCrafted`, `OnEat`, `OnDrink`, `OnItemPickup`, `OnWearableEquip`, `OnWearableRemove`, `OnItemHover`, `OnItemHoverDrop`, `OnItemUse`, `OnItemDrop`, `OnLevelUp`, `OnDamaged(limb, damage)`, and `OnRunStart(loadedSave)`.
 
 ### Changes
 -  !! Custom recipes are now injected as fresh copies each run, matching vanilla !!
