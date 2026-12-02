@@ -114,7 +114,6 @@ public sealed class MyMenu
 
 Note: Misspelled a method name? CUCoreLib logs a warning telling you which method it looked for.
 
-Tip: While you're still tweaking the look, skip the rebuild. Copy the layout next to your DLL and load it from there instead: `CUCoreUI.LoadPluginFile(yourPlugin, "UI/MyMenu.cclui.json")`, where `yourPlugin` is your `BaseUnityPlugin`. Download a new layout over the old file, then close and reopen the menu in game to see it. New or renamed callback methods still need a rebuild. Switch back to `LoadEmbedded` before you release.
 
 ---
 
@@ -162,7 +161,9 @@ private void OnRowClicked(CUCoreUIItem row)
 
 ## Minigames
 
-Minigame screens are made the same way. With nothing selected, set **Target** to **Minigame screen**.
+Minigame screens are made the same way.
+
+- With nothing selected, set **Target** to **Minigame screen**.
 
 <img src="/images/ui-builder-minigame.png" alt="The Minigame screen sample in the UI Builder, with the Target dropdown, the 1048x1048 reference size and the square canvas circled" class="screenshot" />
 
@@ -170,20 +171,19 @@ Minigame screens are made the same way. With nothing selected, set **Target** to
 2. The size switches to the game's 1048x1048 minigame screen
 3. The canvas is now square
 
-The player clicks with the in-game hand instead of the mouse. The side panel has a complete example: three wires, cut the red one. Start it from an item, a building or a console command:
 
 ```csharp
 CUCoreMinigames.TryStartDefinition(() => new WireMinigame());
 ```
 
-End it with `session.Complete()`, `session.Fail()` or `session.Cancel()`. The screen closes by itself.
+End it with `session.Complete()`, `session.Fail()` or `session.Cancel()`.
 
 ---
 
 ## Reference
 
 <details>
-<summary>Things the builder does without code</summary>
+<summary>Non-code actions</summary>
 
 | Field | On | What it does |
 | --- | --- | --- |
@@ -198,7 +198,9 @@ End it with `session.Complete()`, `session.Fail()` or `session.Cancel()`. The sc
 <details>
 <summary>Using your own images</summary>
 
-Sprite fields take a game sprite's name (the builder lists them all). For your own PNGs, add a prefix:
+Sprite fields take a game sprite's name, for in-game sprites.
+
+For your own PNGs, add a prefix.
 
 | Prefix | Loads | Example |
 | --- | --- | --- |
@@ -206,7 +208,7 @@ Sprite fields take a game sprite's name (the builder lists them all). For your o
 | `file:` | A PNG next to your DLL | `file:ui/rune.png` |
 | `res:` | A `Resources.Load` path | `res:itemicon/food` |
 
-Item icons: `ItemRegistry.TryGetIcon(id, out var sprite)`, then `screen.SetSprite(elementId, sprite)`.
+For item icons, `ItemRegistry.TryGetIcon(id, out var sprite)`, then `screen.SetSprite(elementId, sprite)`.
 
 </details>
 
@@ -238,63 +240,52 @@ using System.Collections.Generic;
 using CUCoreLib.Helpers;
 using UnityEngine.EventSystems;
 
-// Three wires: cut the red one to win, cut any other and it fails.
-// Layout: UI/WireMinigame.cclui.json (the UI Builder's "Minigame screen" sample)
+// Layout (UI/WireMinigame.cclui.json)
 public sealed class WireMinigame : CUCoreMinigameDefinition
 {
     private CUCoreMinigameSession session;
 
-    // Point with a finger instead of the default grabbing hand
-    public override Minigame.HandSpriteType HandType(CUCoreMinigameSession session)
-    {
-        return Minigame.HandSpriteType.Point;
-    }
-
-    // Playable without holding an item
-    public override bool NeedsItem(CUCoreMinigameSession session)
-    {
-        return false;
-    }
 
     public override void Start(CUCoreMinigameSession session)
     {
         this.session = session;
 
-        // Builds the layout inside the minigame screen; "this" receives the button methods below
+        // Builds the layout inside the minigame screen
+        // "this" receives the button methods below
         session.CreateUIScreen(CUCoreUI.LoadEmbedded("UI/WireMinigame.cclui.json"), this);
     }
 
-    // Runs every frame. Nothing here moves on its own, so it stays empty
+    // Runs every frame (if needed!)
     public override void Update(CUCoreMinigameSession session, List<RaycastResult> uiCasts)
     {
     }
 
-    // Button "redWire" (onClick: OnRedWire)
+    // Button "redWire" (onClick OnRedWire)
     private void OnRedWire()
     {
         session.Complete();
     }
 
-    // Button "blueWire" (onClick: OnBlueWire)
+    // Button "blueWire" (onClick OnBlueWire)
     private void OnBlueWire()
     {
         session.Fail();
     }
 
-    // Button "yellowWire" (onClick: OnYellowWire)
+    // Button "yellowWire" (onClick OnYellowWire)
     private void OnYellowWire()
     {
         session.Fail();
     }
 
-    // Button "leave" (onClick: OnLeave)
+    // Button "leave" (onClick OnLeave)
     private void OnLeave()
     {
         session.Cancel();
     }
 }
 
-// Call from an item's useAction, a building's OnUse, a console command...
+// Call from an item's useAction, a building's OnUse, a console command, etc..
 public static class WireMinigameStarter
 {
     public static bool Start()

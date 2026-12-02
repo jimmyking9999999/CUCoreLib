@@ -876,6 +876,8 @@ namespace CUCoreLib.Patches
         {
             if (__instance == null || __instance.itemImg == null) return;
 
+            if (__instance.waterFill != null) __instance.waterFill.rectTransform.localScale = Vector3.one;
+
             var item = __instance.GetItem();
             if (ItemRegistry.TryGetCustomInfo(item, out var def))
             {
@@ -892,11 +894,8 @@ namespace CUCoreLib.Patches
                     __instance.itemImg.rectTransform.sizeDelta =
                         PlayerCamera.ImageSizeDelta(sprite.texture, 3f, __instance.maxImageSize) *
                         ResolveInventoryIconScale(item, def);
-                    var fillTransform = __instance.transform.Find("Waterfill");
-                    if (fillTransform != null)
-                    {
-                        fillTransform.localScale = Vector3.one * ResolveInventoryIconScale(item, def);
-                    }
+                    if (__instance.waterFill != null)
+                        __instance.waterFill.rectTransform.localScale = Vector3.one * ResolveInventoryIconScale(item, def);
                 }
 
                 if (animated) return;

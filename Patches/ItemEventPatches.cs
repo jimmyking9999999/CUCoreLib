@@ -163,7 +163,12 @@ namespace CUCoreLib.Patches
 
             [HarmonyPatch(typeof(Body), nameof(Body.AutoPickUpItem))]
             [HarmonyFinalizer]
-            private static void AutoPickUpItem_Finalizer() => ExitInventory();
+            private static void AutoPickUpItem_Finalizer(Exception __exception)
+            {
+                ExitInventory();
+                if (__exception != null)
+                    CUCoreLibPlugin.Log?.LogError("Body.AutoPickUpItem threw:\n" + __exception);
+            }
 
             [HarmonyPatch(typeof(Body), nameof(Body.WearWearable))]
             [HarmonyPrefix]
