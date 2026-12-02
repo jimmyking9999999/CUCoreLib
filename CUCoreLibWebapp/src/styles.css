@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Symbols Nerd Font";
-  src: url("/fonts/NerdFontsSymbolsOnly/SymbolsNerdFont-Regular.ttf") format("truetype");
+  src: url("/fonts/NerdFontsSymbolsOnly/SymbolsNerdFont-subset.woff2") format("woff2");
   font-display: block;
 }
 
