@@ -799,6 +799,10 @@ document.querySelectorAll<HTMLElement>("[data-generator]").forEach((host) => {
   }
 });
 persistDropdowns();
+try {
+  localStorage.setItem("cucorelib.docs.lastPage", location.pathname);
+} catch {
+}
 if (!jumpToSearchMatch()) restoreScroll();
 lessonScroller.addEventListener("scroll", storeScroll, { passive: true });
 void loadEditor();

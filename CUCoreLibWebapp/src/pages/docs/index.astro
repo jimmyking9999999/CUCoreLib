@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <title>CUCoreLib Docs</title>
+    <script is:inline>
+      let target = "/";
+      try {
+        const last = localStorage.getItem("cucorelib.docs.lastPage");
+        if (last && last.startsWith("/docs/") && last !== "/docs/") target = last;
+      } catch {}
+      location.replace(target);
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=/" /></noscript>
+  </head>
+  <body>
+    <a href="/">CUCoreLib Docs</a>
+  </body>
+</html>

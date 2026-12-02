@@ -291,6 +291,14 @@
         <Compile Include="Registries\ModOptionsRegistry.cs"/>
         <Compile Include="Registries\MoodleRegistry.cs"/>
         <Compile Include="Registries\WoundViewRegistry.cs"/>
+        <Compile Include="Data\CUCoreUILayout.cs"/>
+        <Compile Include="Helpers\UI\CUCoreUI.cs"/>
+        <Compile Include="Helpers\UI\CUCoreUIAssets.cs"/>
+        <Compile Include="Helpers\UI\CUCoreUIBuilder.cs"/>
+        <Compile Include="Helpers\UI\CUCoreUIComponents.cs"/>
+        <Compile Include="Helpers\UI\CUCoreUIMinigameExtensions.cs"/>
+        <Compile Include="Helpers\UI\CUCoreUIScreen.cs"/>
+        <Compile Include="Patches\CUCoreUIInputPatches.cs"/>
         <Compile Include="Registries\LocaleRegistry.cs"/>
         <Compile Include="Registries\RecipeRegistry.cs"/>
         <Compile Include="Registries\CraftingTabRegistry.cs"/>

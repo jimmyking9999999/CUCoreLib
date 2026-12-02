@@ -26,6 +26,8 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Added `WoundViewRegistry.RegisterLimbIcon(...)` for your own limb condition icons in the health panel, with an optional hover tooltip. See https://cucorelib.jimmyking.dev/docs/limb-statuses/ !
 - Added many additional hook locations to CUCoreUtils.
 - That is, `OnCrafted`, `OnEat`, `OnDrink`, `OnItemPickup`, `OnWearableEquip`, `OnWearableRemove`, `OnItemHover`, `OnItemHoverDrop`, `OnItemUse`, `OnItemDrop`, `OnLevelUp`, `OnDamaged(limb, damage)`, and `OnRunStart(loadedSave)`.
+- Released CUCoreUI, for CUCoreLib's UI module. This uses a custom `.cclui.json` layout, with no Unity needed. See https://cucorelib.jimmyking.dev/docs/minigames/
+- This has been in development for about a month now (see commit https://github.com/jimmyking9999999/CUCoreLib/commit/83769577d92019fc6b3d13e8d38c83aed15b459e), and I think it's in a stable enough state as to allow people to mess around with it on nightly. Yay!
 
 ### Changes
 -  !! Custom recipes are now injected as fresh copies each run, matching vanilla !!

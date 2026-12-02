@@ -7,7 +7,7 @@ import { rehypeDocs } from "./src/plugins/rehype-docs.mjs";
 export default defineConfig({
   site: "https://cucorelib.jimmyking.dev",
   trailingSlash: "always",
-  integrations: [mdx(), sitemap({ filter: (page) => !page.endsWith("/404/") })],
+  integrations: [mdx(), sitemap({ filter: (page) => !page.endsWith("/404/") && !page.endsWith(".dev/docs/") })],
   markdown: {
     shikiConfig: { theme: "dark-plus" },
     remarkPlugins: [remarkPanelCode],

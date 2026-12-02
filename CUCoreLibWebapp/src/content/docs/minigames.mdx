@@ -1,132 +1,306 @@
 ---
-title: "Minigame API"
-label: "Minigames"
-crumb: "Misc / API"
-lead: "Shared helpers for creating custom minigames on top of the game's vanilla Minigame base."
-description: "Build custom minigames on the vanilla Minigame base in Casualties: Unknown using CUCoreLib's helpers and bundled screen prefabs."
+title: "Minigames & UI"
+label: "Minigames / UI"
+crumb: "World"
+lead: "Draw a menu in your browser, export it, and open it in game with one line of code!"
+description: "Make in-game menus and custom minigames for Casualties: Unknown with CUCoreLib! Design screens in the UI Builder, then open them and react to clicks with plain C# methods."
 ---
-## What this wraps
+## How does it work?
 
-THIS PAGE IS IN DEVELOPMENT!
+1. **Design** your screen in the **[UI Builder](https://cucorelib-ui.web.app)**, a drag-and-drop editor in your browser!
+2. **Export** it. You get a layout file (`MyMenu.cclui.json`) and a C# file with an empty method for every button.
+3. **Open** it via your mod. When the player clicks a button, the method with that name runs.
 
-Custom minigames are planned to be implemented with a dedicated Unity tool, whilst the current api acts as a (pretty limited) wrapper around the vanilla system.
+```csharp
+screen = CUCoreUI.Open(CUCoreUI.LoadEmbedded("UI/MyMenu.cclui.json"), this);
+```
 
-It is advised to either create your own minigame with raw code, or wait until the dedicated tool is released. Thanks!
+Note: Already comfortable in Unity? You can build the screen as a prefab in an AssetBundle instead, and use it with `session.TryCreateBundledScreen(bundleId, assetName)`.
 
-Information below is retained for reference, but will soon be mostly outdated and unsupported.
+Otherwise, read on ahead!
 
-Some important vanilla hooks are `Start()`, `Update()`, `PhysicsUpdate()`, `HandType()`, `GuideLocaleString()`, `NeedsItem()`, and `CanExit()`.
-
-For quick visual wiring, the session layer exposes the live hand sprite, hand state, spawned minigame root, session-scoped state storage, and the shared screen factory so custom minigames can swap art or grab child GameObjects without repeating reflection code everywhere.
 
 ---
 
-## CUCoreLib helper surface
+## The UI Builder
 
-| Helper | What it does |
+<img src="/images/ui-builder-overview.png" alt="The UI Builder with the Settings menu sample open, its main areas circled and numbered" class="screenshot" />
+
+1. **Menu**: start a new screen or open a sample.
+2. **Add**: buttons, text, sliders, and ready-made game parts like the settings window.
+3. **Hierarchy**: everything on your screen. Drag to reorder.
+4. **Canvas**: your screen, what you see is what you get. Drag things to move and resize them.
+5. **Inspector**: settings for whatever you selected. Hover a blue **?** for help.
+6. **Edit / Play**: try your screen out.
+7. **Code tabs**: the files you'll export.
+
+Tip: To start squickly, choose a sample from the menu (1).
+
+---
+
+## Hooking up a button
+
+Select a button and type a method name into **On click**. That's it.
+
+<img src="/images/ui-builder-inspector.png" alt="The Back button selected in the UI Builder, with its id, Expose to code, On click and Action fields circled" class="screenshot" />
+
+1. The button, selected on the canvas
+2. ...or in the hierarchy
+3. **Id**: its name, used when you change it from code
+4. **Expose to code**: adds a ready-made property for it in the exported C#
+5. **On click**: the method to run. **Action** does simple things with no code at all: `close` closes the screen.
+
+Other controls work the same way through **On value changed**, and your method receives the new value:
+
+| Control | Your method |
 | --- | --- |
-| `CUCoreMinigames` | Static runner facade that starts or ends minigames and exposes the current live session. |
-| `CUCoreMinigameSession` | Live wrapper around the shared runner with access to body, current item, hand state, spawned UI, session-scoped state, and screen/hand helpers. |
-| `CUCoreMinigameConfig` | Cached policy object returned from `Configure(...)` for hand type, guide key, item requirement, rotation offset, and exit behavior. |
-| `CUCoreMinigameDefinition` | Composable definition layer for new minigames. Override `Configure`, `Start`, `Update`, and optional `End` hooks. |
-| `CUCoreMinigames.TryStart(...)` / `TryStartDefinition(...)` | Starts either a vanilla `Minigame` or a definition-based CUCoreLib minigame only when the shared runner is idle. |
-| `session.TryCreateScreen(...)` | Loads a minigame screen prefab through the game's existing UI system. |
-| `session.TryCreateBundledScreen(bundleId, assetName)` | Instantiates a bundled screen prefab under the live minigame canvas using the same parenting and `spawnedMiniGame` bookkeeping as the vanilla screen factory. |
-| `cclbundle://bundleId/assetName` | Reserved screen-resource prefix that lets existing `TryCreateScreen(...)` style code route through a bundled prefab without inventing a second user-facing identifier format. |
-| `session.Complete()` / `Fail()` / `Cancel()` | Ends the active minigame through the shared runner and reports an explicit end reason into the definition lifecycle. |
-| `session.TrySetHandSprite(...)` | Swaps the current hand sprite immediately, either from a sprite asset or one of the game's existing hand slots. |
-| `session.GetOrCreateState<T>(...)` | Stores modular per-run state without inventing extra globals or singleton managers. |
-| `session.TryGetSpawnedMiniGameObject(...)` | Gets a child GameObject from the spawned minigame root by index or by name. |
-| `CUCoreMinigameTimer` / `CUCoreMinigameProgress` | Optional small helper objects for countdowns and progress-based minigame state. |
-| `CUCoreMinigame` | Legacy-compatible abstract wrapper for mods that still prefer direct inheritance from a `Minigame`\-style base. |
+| Button | `void OnPlay()` |
+| Toggle | `void OnMusic(bool isOn)` |
+| Slider | `void OnVolume(float value)` |
+| Dropdown | `void OnDifficulty(int index)` |
+| Input field | `void OnName(string text)` |
 
 ---
 
-## Bundled screen prefabs
+## Test it before you export
 
-If your minigame UI lives in an AssetBundle instead of the game's normal `Resources` path, register the bundle once during plugin setup and then use either the typed bundled helper or the reserved `cclbundle://` screen ID.
+Press **Play** and use your screen like a player would. Every method it would call shows up in the log, with its value.
 
-```csharp
-private void Awake()
-{
-    AssetLoader.RegisterBundleFromPluginFolder(this, "mymod.minigames", "Bundles/mymod-minigames");
-}
-```
+<img src="/images/ui-builder-play.png" alt="The UI Builder in Play mode, with the Play button, the clicked controls and the callback log circled" class="screenshot" />
 
-```csharp
-public override void Start(CUCoreMinigameSession session)
-{
-    session.TryCreateScreen("cclbundle://mymod.minigames/WireSpliceScreen");
-}
-```
-
-Both paths instantiate the prefab under `minigameScreen`, move it to sibling index `0`, and update `spawnedMiniGame` so the rest of CUCoreLib's lookup helpers behave exactly the same as a vanilla screen.
+1. **Play**
+2. Click, drag and type on your screen
+3. The **Callbacks** log: `OnFullscreen(false)` means the toggle called `OnFullscreen` was turned off
 
 ---
 
-## Starting a minigame
+## Putting it in your mod
 
-Use the runner guard so you do not accidentally stack minigames. If the runner is busy, the start request fails cleanly.
+Open the code tabs and **Download** both files.
+
+<img src="/images/ui-builder-export.png" alt="The UI Builder's C# code tab, with the code tabs, Download and Copy buttons and a generated callback stub circled" class="screenshot" />
+
+1. The C# file and the layout file
+2. **Download** or **Copy**
+3. An empty method for each button, ready to fill in
+
+Put the layout into your project and add this to your `.csproj`, so it's packed inside your DLL:
+
+```xml
+<ItemGroup>
+  <EmbeddedResource Include="Assets\*.cclui.json" />
+</ItemGroup>
+```
+
+Then call `Open()` on the exported class from anywhere: a console command, an item, a keybind.
 
 ```csharp
-if (CUCoreMinigames.TryStartDefinition(() => new WireSpliceMinigame()))
+public sealed class MyMenu
 {
-    // Started successfully!
+    private CUCoreUIScreen screen;
+
+    public void Open()
+    {
+        screen = CUCoreUI.Open(CUCoreUI.LoadEmbedded("UI/MyMenu.cclui.json"), this);
+    }
+
+    // Button with On click "OnPlay"
+    private void OnPlay()
+    {
+        screen.Close();
+    }
 }
 ```
+
+Note: Misspelled a method name? CUCoreLib logs a warning telling you which method it looked for.
+
+Tip: While you're still tweaking the look, skip the rebuild. Copy the layout next to your DLL and load it from there instead: `CUCoreUI.LoadPluginFile(yourPlugin, "UI/MyMenu.cclui.json")`, where `yourPlugin` is your `BaseUnityPlugin`. Download a new layout over the old file, then close and reopen the menu in game to see it. New or renamed callback methods still need a rebuild. Switch back to `LoadEmbedded` before you release.
+
+---
+
+## Changing the screen from code
+
+Use the **Id** from the inspector:
+
+```csharp
+screen.SetText("status", "12 servers online");
+screen.SetVisible("errorBox", false);
+screen.SetInteractable("joinButton", canJoin);
+```
+
+---
+
+## Lists
+
+For a list that grows with your data (servers, items, quests), design **one row** and tick **Template**. Then make a copy per entry in code.
+
+<img src="/images/ui-builder-template.png" alt="The Server browser sample with its server row template selected, the faded preview copies and the Template checkbox circled" class="screenshot" />
+
+1. The row, in the hierarchy
+2. The row on the canvas
+3. Faded preview copies, only shown in the builder
+4. **Template** ticked
+
+```csharp
+screen.ClearSpawned("itemRow");
+foreach (var entry in entries)
+{
+    var row = screen.Spawn("itemRow");
+    row.SetText("itemName", entry.Name);
+    row.Tag = entry;
+}
+
+// A button inside the row
+// Which row was clicked?
+private void OnRowClicked(CUCoreUIItem row)
+{
+    var entry = (MyEntry)row.Tag;
+}
+```
+
+---
+
+## Minigames
+
+Minigame screens are made the same way. With nothing selected, set **Target** to **Minigame screen**.
+
+<img src="/images/ui-builder-minigame.png" alt="The Minigame screen sample in the UI Builder, with the Target dropdown, the 1048x1048 reference size and the square canvas circled" class="screenshot" />
+
+1. **Target**: Minigame screen
+2. The size switches to the game's 1048x1048 minigame screen
+3. The canvas is now square
+
+The player clicks with the in-game hand instead of the mouse. The side panel has a complete example: three wires, cut the red one. Start it from an item, a building or a console command:
+
+```csharp
+CUCoreMinigames.TryStartDefinition(() => new WireMinigame());
+```
+
+End it with `session.Complete()`, `session.Fail()` or `session.Cancel()`. The screen closes by itself.
+
+---
+
+## Reference
+
+<details>
+<summary>Things the builder does without code</summary>
+
+| Field | On | What it does |
+| --- | --- | --- |
+| **Action** | Button | `close`, `show:id`, `hide:id`, `toggle:id` or `url:https://...` |
+| **Tab group** + **Tab page** | Button | Buttons in one group act as tabs, each showing its own page |
+| **Tooltip title** | Anything | The game's own hover tooltip |
+| **Drag** | Anything | Drag this to move a window |
+| **Close on Escape** | Screen | Escape closes the menu instead of pausing |
+
+</details>
+
+<details>
+<summary>Using your own images</summary>
+
+Sprite fields take a game sprite's name (the builder lists them all). For your own PNGs, add a prefix:
+
+| Prefix | Loads | Example |
+| --- | --- | --- |
+| `embed:` | A PNG embedded in your DLL | `embed:Images/rune.png` |
+| `file:` | A PNG next to your DLL | `file:ui/rune.png` |
+| `res:` | A `Resources.Load` path | `res:itemicon/food` |
+
+Item icons: `ItemRegistry.TryGetIcon(id, out var sprite)`, then `screen.SetSprite(elementId, sprite)`.
+
+</details>
+
+<details>
+<summary>API reference</summary>
+
+| Member | What it does |
+| --- | --- |
+| `CUCoreUI.Open(json, host)` | Opens a menu. Returns `null` (and logs why) if the layout is invalid. |
+| `CUCoreUI.LoadEmbedded(path)` | Reads a layout from your DLL. |
+| `CUCoreUI.Build(json, parent, host)` | Builds a layout inside a `RectTransform` of yours. |
+| `session.CreateUIScreen(json, host)` | Builds a minigame screen. |
+| `screen.SetText`, `SetSprite`, `SetVisible`, `SetInteractable` | Change an element by id. |
+| `screen.Get<T>(id)` | The Unity component itself (`Image`, `Slider`, `TMP_Dropdown`...), for anything else. |
+| `screen.Spawn`, `ClearSpawned`, `GetSpawned` | Template rows. |
+| `screen.SelectTab(group, page)` | Switches tabs. |
+| `screen.Close()`, `IsOpen`, `Closed` | Closing, and an event for when it closes. |
+| `CUCoreMinigameDefinition` | Base class for a minigame: override `Start` and `Update`. |
+| `CUCoreMinigames.TryStartDefinition(...)` | Starts a minigame unless one is already running. |
+| `session.Complete()` / `Fail()` / `Cancel()` | Ends the minigame. |
+| `session.TryCreateBundledScreen(bundleId, assetName)` | Uses a screen prefab from your own AssetBundle. |
+
+</details>
 
 {/* Code shown in the side panel */}
 
-```csharp panel title="CustomMinigame.cs"
+```csharp panel title="WireMinigame.cs"
 using System.Collections.Generic;
 using CUCoreLib.Helpers;
-using UnityEngine;
 using UnityEngine.EventSystems;
 
-public sealed class WireSpliceMinigame : CUCoreMinigameDefinition
+// Three wires: cut the red one to win, cut any other and it fails.
+// Layout: UI/WireMinigame.cclui.json (the UI Builder's "Minigame screen" sample)
+public sealed class WireMinigame : CUCoreMinigameDefinition
 {
-    // Show tweezers instead of the default grabbing hand
+    private CUCoreMinigameSession session;
+
+    // Point with a finger instead of the default grabbing hand
     public override Minigame.HandSpriteType HandType(CUCoreMinigameSession session)
     {
-        return Minigame.HandSpriteType.Tweezers;
+        return Minigame.HandSpriteType.Point;
     }
 
-    // Playable without holding an item (default: an item is required)
+    // Playable without holding an item
     public override bool NeedsItem(CUCoreMinigameSession session)
     {
         return false;
     }
 
-    // Locale key of the hint text shown during the minigame
-    public override string GuideLocaleKey(CUCoreMinigameSession session)
-    {
-        return "wireSpliceGuide";
-    }
-
     public override void Start(CUCoreMinigameSession session)
     {
-        // Screen prefab from a registered AssetBundle (see Loading Assets)
-        session.TryCreateBundledScreen("mymod.minigames", "WireSpliceScreen");
+        this.session = session;
+
+        // Builds the layout inside the minigame screen; "this" receives the button methods below
+        session.CreateUIScreen(CUCoreUI.LoadEmbedded("UI/WireMinigame.cclui.json"), this);
     }
 
+    // Runs every frame. Nothing here moves on its own, so it stays empty
     public override void Update(CUCoreMinigameSession session, List<RaycastResult> uiCasts)
     {
-        // Finish when the player clicks; replace with your own win condition
-        if (session.HandStartedClicking)
-        {
-            session.Complete();
-        }
+    }
+
+    // Button "redWire" (onClick: OnRedWire)
+    private void OnRedWire()
+    {
+        session.Complete();
+    }
+
+    // Button "blueWire" (onClick: OnBlueWire)
+    private void OnBlueWire()
+    {
+        session.Fail();
+    }
+
+    // Button "yellowWire" (onClick: OnYellowWire)
+    private void OnYellowWire()
+    {
+        session.Fail();
+    }
+
+    // Button "leave" (onClick: OnLeave)
+    private void OnLeave()
+    {
+        session.Cancel();
     }
 }
 
-// Call from an item's useAction, a building's OnUse, etc.
-public static class WireSpliceStarter
+// Call from an item's useAction, a building's OnUse, a console command...
+public static class WireMinigameStarter
 {
     public static bool Start()
     {
         // Returns false if another minigame is already running
-        return CUCoreMinigames.TryStartDefinition(() => new WireSpliceMinigame());
+        return CUCoreMinigames.TryStartDefinition(() => new WireMinigame());
     }
 }
 ```
-
