@@ -78,6 +78,8 @@ namespace CUCoreLib.Data
         public float[] size = { 200f, 100f };
         public float[] scale = { 1f, 1f };
         public float rotation;
+        /// <summary>CanvasGroup alpha (0-1)</summary>
+        public float opacity = 1f;
 
         public string sprite = "";
         /// <summary>simple, sliced, tiled or filled.</summary>

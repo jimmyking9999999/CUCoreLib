@@ -202,6 +202,7 @@ namespace CUCoreLib.Helpers
             var scale = Vec(el.scale, 1f, 1f);
             rect.localScale = new Vector3(scale.x, scale.y, 1f);
             rect.localRotation = Quaternion.Euler(0f, 0f, el.rotation);
+            if (el.opacity < 1f) rect.gameObject.AddComponent<CanvasGroup>().alpha = Mathf.Clamp01(el.opacity);
         }
 
         // Graphics!
@@ -515,6 +516,9 @@ namespace CUCoreLib.Helpers
             input.caretWidth = 2;
             input.selectionColor = new Color(0.94f, 0.85f, 0.55f, 0.35f);
             input.SetTextWithoutNotify(el.text ?? "");
+            // Not sure why this fixes it, but carets don't work without setting this..?
+            input.enabled = false;
+            input.enabled = true;
             return image;
         }
 

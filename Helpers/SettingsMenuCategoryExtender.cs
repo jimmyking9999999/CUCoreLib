@@ -50,7 +50,10 @@ namespace CUCoreLib.Helpers
         {
             if (!menu || !menu.content) return;
 
-            ClampScrollPosition();
+            // Fix bounciness not bouncing
+            var contentViewport = menu.content.parent as RectTransform;
+            if (contentViewport && menu.content.rect.height <= contentViewport.rect.height)
+                ClampScrollPosition();
             EaseRailToTarget();
 
             if (IsMouseOverExpandedDropdown()) return;
