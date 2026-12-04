@@ -40,16 +40,16 @@ namespace CUCoreLib.Patches
         [HarmonyPostfix]
         private static void Postfix(WorldGeneration __instance)
         {
-            var loadedSave = SaveSystem.loadedRun;
-            CUCoreUtils.StartCoroutine(WaitForRun(__instance, loadedSave));
+            if (SaveSystem.loadedRun) return;
+            CUCoreUtils.StartCoroutine(WaitForRun(__instance));
         }
 
-        private static IEnumerator WaitForRun(WorldGeneration world, bool loadedSave)
+        private static IEnumerator WaitForRun(WorldGeneration world)
         {
             while (world != null && (WorldGeneration.world != world || !CUCoreUtils.IsInWorld()))
                 yield return null;
 
-            if (world != null) CUCoreUtils.RaiseOnRunStart(loadedSave);
+            if (world != null) CUCoreUtils.RaiseOnRunStart();
         }
     }
 

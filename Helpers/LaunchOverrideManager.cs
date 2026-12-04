@@ -176,7 +176,7 @@ namespace CUCoreLib.Helpers
                                           new Dictionary<string, object>(RunSettings.GetPreset("normal").presetValues);
             liveMenu.StartRun();
 
-            CUCoreUtils.CallWhen(() => WorldGeneration.world != null, TryAnnounceGameStart, 0.1f);
+            CUCoreUtils.CallOnceWhen(() => WorldGeneration.world != null, TryAnnounceGameStart, 0.1f);
         }
 
         private static System.Collections.IEnumerator ClientQuickTestStartRoutine()

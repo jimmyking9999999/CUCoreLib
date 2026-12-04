@@ -160,7 +160,8 @@ namespace CUCoreLib.Helpers
                 case "flashlight" when info.Battery == null && info.Light == null:
                 case "flashlight" when info.Battery != null && info.Light == null:
                 {
-                    var light = obj.GetComponentInChildren<Light2D>();
+                    // Gotta include inactive children too
+                    var light = obj.GetComponentInChildren<Light2D>(true);
                     if (light) DestroyWithoutImmediate(light.gameObject);
                     break;
                 }
@@ -419,7 +420,7 @@ namespace CUCoreLib.Helpers
                 if (lightItem == null) lightItem = obj.AddComponent<LightItem>();
             }
 
-            var light = obj.GetComponentInChildren<Light2D>();
+            var light = obj.GetComponentInChildren<Light2D>(true);
             if (light == null)
             {
                 var lightObject = new GameObject("CustomLight", typeof(Light2D));

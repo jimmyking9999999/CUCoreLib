@@ -292,9 +292,9 @@ namespace CUCoreLib.Helpers
         public static event Action<Body, Item> OnItemDropPlayer;
 
         /// <summary>
-        /// Invoked once per run, when the world and player are ready. True if the run was continued from a save.
+        /// Invoked once when a new run starts, when the world and player are ready. Not invoked for runs continued from a save.
         /// </summary>
-        public static event Action<bool> OnRunStart;
+        public static event Action OnRunStart;
 
         /// <summary>
         /// Invoked when the local player's skill levels up (skill, old level, new level).
@@ -361,6 +361,12 @@ namespace CUCoreLib.Helpers
                 : CoroutineRunner.Instance.StartCoroutine(routine);
         }
 
+        public static void StopCoroutine(Coroutine coroutine)
+        // Might be a crutch?
+        {
+            if (coroutine != null) CoroutineRunner.Instance.StopCoroutine(coroutine);
+        }
+
         internal static void RaiseOnHeal(Body player = null)
         {
             TryGetBody(out var local);
@@ -393,10 +399,10 @@ namespace CUCoreLib.Helpers
         internal static void RaiseOnItemUse(Body player, Item item) => RaiseItemEvent(OnItemUse, OnItemUsePlayer, player, item);
         internal static void RaiseOnItemDrop(Body player, Item item) => RaiseItemEvent(OnItemDrop, OnItemDropPlayer, player, item);
 
-        internal static void RaiseOnRunStart(bool loadedSave)
+        internal static void RaiseOnRunStart()
         {
             TryGetBody(out var local);
-            RaisePlayerEvent(local, () => OnRunStart?.Invoke(loadedSave));
+            RaisePlayerEvent(local, () => OnRunStart?.Invoke());
         }
 
         internal static void RaiseOnDamaged(Body player, Limb limb, float damage)
@@ -495,6 +501,13 @@ namespace CUCoreLib.Helpers
         {
             if (condition == null || action == null) return null;
 
+            return StartCoroutine(CallWhenRepeatingRoutine(condition, action, checkRepeatTimeSeconds));
+        }
+
+        internal static Coroutine CallOnceWhen(Func<bool> condition, Action action, float checkRepeatTimeSeconds = 0f)
+        {
+            if (condition == null || action == null) return null;
+
             return StartCoroutine(CallWhenRoutine(condition, action, checkRepeatTimeSeconds));
         }
 
@@ -544,6 +557,33 @@ namespace CUCoreLib.Helpers
                     yield return new WaitForSecondsRealtime(checkRepeatTimeSeconds);
 
             action();
+        }
+
+        private static IEnumerator CallWhenRepeatingRoutine(Func<bool> condition, Action action, float checkRepeatTimeSeconds)
+        {
+            bool wasTrue = false;
+
+            while (true)
+            {
+                bool isTrue = condition();
+                if (isTrue && !wasTrue)
+                {
+                    try
+                    {
+                        action();
+                    }
+                    catch (Exception ex)
+                    {
+                        CUCoreLibPlugin.Log?.LogError("A CUCoreUtils.CallWhen action threw:\n" + ex);
+                    }
+                }
+
+                wasTrue = isTrue;
+                if (checkRepeatTimeSeconds <= 0f)
+                    yield return null;
+                else
+                    yield return new WaitForSecondsRealtime(checkRepeatTimeSeconds);
+            }
         }
 
         public static bool IsMainMenuReady()

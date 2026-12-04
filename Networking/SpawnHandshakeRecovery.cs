@@ -54,7 +54,7 @@ namespace CUCoreLib.Networking
             if (_scheduled) return;
 
             _scheduled = true;
-            CUCoreUtils.CallWhen(
+            CUCoreUtils.CallOnceWhen(
                 () => MultiplayerBridge.IsAvailable && MultiplayerBridge.IsRunning && MultiplayerBridge.IsConnected,
                 () => CUCoreUtils.StartCoroutine(Run()), 1f);
         }

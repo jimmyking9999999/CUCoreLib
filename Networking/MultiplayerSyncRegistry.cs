@@ -129,7 +129,7 @@ namespace CUCoreLib.Networking
             if (_retryScheduled || _cachedSnapshot == null) return;
 
             _retryScheduled = true;
-            CUCoreUtils.CallWhen(
+            CUCoreUtils.CallOnceWhen(
                 () => MultiplayerBridge.IsAvailable && CUCoreUtils.IsInWorld(),
                 ReplayCachedSnapshot,
                 1f);
@@ -262,7 +262,7 @@ namespace CUCoreLib.Networking
             if (_hostSnapshotBroadcastQueued) return;
 
             _hostSnapshotBroadcastQueued = true;
-            CUCoreUtils.CallWhen(
+            CUCoreUtils.CallOnceWhen(
                 () => MultiplayerBridge.IsAvailable && MultiplayerBridge.IsServer && !IsHostGeneratingWorld(),
                 () =>
                 {

@@ -25,7 +25,7 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Added `CraftingTabRegistry.Register(id, icon, displayName, description)` for your own crafting menu tab!. It returns the `Recipes.RecipeCategory` to put on your recipes' `category`, for use. See https://cucorelib.jimmyking.dev/docs/recipe/ for more info.
 - Added `WoundViewRegistry.RegisterLimbIcon(...)` for your own limb condition icons in the health panel, with an optional hover tooltip. See https://cucorelib.jimmyking.dev/docs/limb-statuses/ !
 - Added many additional hook locations to CUCoreUtils.
-- That is, `OnCrafted`, `OnEat`, `OnDrink`, `OnItemPickup`, `OnWearableEquip`, `OnWearableRemove`, `OnItemHover`, `OnItemHoverDrop`, `OnItemUse`, `OnItemDrop`, `OnLevelUp`, `OnDamaged(limb, damage)`, and `OnRunStart(loadedSave)`.
+- That is, `OnCrafted`, `OnEat`, `OnDrink`, `OnItemPickup`, `OnWearableEquip`, `OnWearableRemove`, `OnItemHover`, `OnItemHoverDrop`, `OnItemUse`, `OnItemDrop`, `OnLevelUp`, `OnDamaged(limb, damage)`, and `OnRunStart` (new runs only, not loaded saves).
 - Released CUCoreUI, for CUCoreLib's UI module. This uses a custom `.cclui.json` layout, with no Unity needed. See https://cucorelib.jimmyking.dev/docs/minigames/
 - This has been in development for about a month now (see commit https://github.com/jimmyking9999999/CUCoreLib/commit/83769577d92019fc6b3d13e8d38c83aed15b459e), and I think it's in a stable enough state as to allow people to mess around with it on nightly. Yay!
 
@@ -36,6 +36,7 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - `ModOptionDefinition.Keybind` settings are now local-only by default. Whoops...
 - Structures are batched rather then using `WorldGeneration.SetBlock`, which increases speeds up to 20x, but prevents chunk redraws between the first and last.
 - `CustomLiquidTileInfo.Texture` is now a `LiquidTileTexture`
+- `CUCoreUtils.CallWhen` now fires every time its condition becomes true, not only the first time. `CallWhen(CUCoreUtils.IsInWorld, ...)` now runs on every run instead of just the first one of the session. Pass the returned `Coroutine` to the new `CUCoreUtils.StopCoroutine` if you only wanted it once
 
 ### Fixes
 - Added `FractionalSpawnFrequency = 0.2f`, as a field (with priority over SpawnFrequency)

@@ -241,7 +241,7 @@ namespace CUCoreLib.Networking
             if (!string.IsNullOrWhiteSpace(channel) && handler != null) ServerHandlers[channel.Trim()] = handler;
         }
 
-        internal static void RegisterServerHandler(string channel, Func<uint, JToken, JToken> handler)
+        public static void RegisterServerHandler(string channel, Func<uint, JToken, JToken> handler)
         {
             if (!string.IsNullOrWhiteSpace(channel) && handler != null)
                 ServerHandlersWithSender[channel.Trim()] = handler;
@@ -810,7 +810,7 @@ namespace CUCoreLib.Networking
             if (_retryScheduled || !IsKrokMpExpected()) return;
 
             _retryScheduled = true;
-            CUCoreUtils.CallWhen(TryResolveRuntime, BootstrapIfPossible, 1f);
+            CUCoreUtils.CallOnceWhen(TryResolveRuntime, BootstrapIfPossible, 1f);
         }
 
         private static void BootstrapIfPossible()

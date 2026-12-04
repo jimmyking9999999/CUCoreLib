@@ -14,7 +14,7 @@ Most methods also have a lowercase alias (`GiveItem` / `giveItem`).
 
 ---
 
-## Timing and waiting
+## Timing/waiting
 
 | Method | What it does |
 | --- | --- |
@@ -23,8 +23,9 @@ Most methods also have a lowercase alias (`GiveItem` / `giveItem`).
 | `IsWorldGenerationReady()` / `IsInWorld()` | Whether the world exists / and the player too. |
 | `IsMainMenuReady()` | Whether the main menu is up. |
 | `DelayCall(seconds, action)` | Run something after a delay (real time). |
-| `CallWhen(condition, action)` | Run something once `condition` becomes true. |
+| `CallWhen(condition, action)` | Run something each time `condition` becomes true, so `IsInWorld` fires on every run. |
 | `StartCoroutine(routine)` | Run a coroutine from anywhere, even static code with no `MonoBehaviour`. |
+| `StopCoroutine(coroutine)` | Stop one returned by `StartCoroutine`, `DelayCall` or `CallWhen`. |
 
 ```csharp
 // Give the player a starter kit once the run has started
@@ -181,8 +182,7 @@ using UnityEngine;
 
 private void Awake()
 {
-    // Wait for a run to start, without writing a coroutine
-    CUCoreUtils.CallWhen(CUCoreUtils.IsInWorld, OnRunStarted);
+    CUCoreUtils.OnRunStart += OnRunStarted;
 
     // React to the player entering last stand
     CUCoreUtils.OnLastStand += () =>
