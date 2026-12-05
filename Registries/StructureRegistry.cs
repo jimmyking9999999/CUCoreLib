@@ -325,6 +325,7 @@ namespace CUCoreLib.Registries
                 Shape = shape,
                 BackgroundShape = backgroundShape,
                 AvoidOverlap = metadata?.Value<bool?>("avoidOverlap") == true,
+                Decay = Mathf.Clamp01(metadata?.Value<float?>("decay") ?? 0f),
                 EntityMap = entityMap,
                 SequentialItems = sequentialItems,
                 ItemAssignmentsByCell = itemAssignments,
@@ -1195,6 +1196,7 @@ namespace CUCoreLib.Registries
                     {
                         var blockId = structure.BlockIDs[x, y];
                         if (blockId == -1) continue;
+                        if (blockId > 0 && definition.Decay > 0f && StructureSeededRandom.Value < definition.Decay) continue;
 
                         blocks.Set(new Vector2Int(globalX, startY + y), (ushort)blockId);
                     }
@@ -1537,6 +1539,7 @@ namespace CUCoreLib.Registries
             public string[] Shape;
             public string[] BackgroundShape;
             public bool AvoidOverlap;
+            public float Decay;
             public Dictionary<char, string> EntityMap;
             public Dictionary<int, ItemAssignmentDef> ItemAssignmentsByCell;
             public Dictionary<int, string> ObjectAssignmentsByCell;
