@@ -17,8 +17,7 @@ namespace CUCoreLib.Helpers
         private const string SectionName = "Launch Overrides";
         private const string QuickTestStateDirectoryName = "CUCoreLib";
         private const string QuickTestStateFileName = "multiplayerQuickTest.state";
-        private const int QuickTestStateTtlSeconds = 180;
-        private const string DefaultQuickTestAddress = "localhost:7790";
+        private const string DefaultQuickTestAddress = "127.0.0.1:7790";
         private const string HostUserName = "Host";
         private const string ClientUserName = "Client";
 
@@ -31,7 +30,6 @@ namespace CUCoreLib.Helpers
         private static bool _pendingSandboxCourse;
         private static bool _multiplayerQuickTestConsumed;
         private static string _quickTestStatePath;
-        private static QuickTestRole _activeQuickTestRole;
 
         internal static void Initialize()
         {
@@ -77,21 +75,26 @@ namespace CUCoreLib.Helpers
                 PlayerPrefs.SetInt("radlinedisable", 0);
                 WorldGeneration.runSettings = null;
                 menu.StartCoroutine(menu.WaitLoad());
-                CUCoreLibPlugin.Log?.LogInfo("CUCoreLib launch override: starting tutorial sandbox.");
+                CUCoreLibPlugin.Log?.LogInfo("Starting sandbox debug world...");
                 return true;
             }
 
             if (_launchInDebugWorld == null || !_launchInDebugWorld.Value) return false;
-            var runSettings = new Dictionary<string, object>(RunSettings.GetPreset("normal").presetValues)
-            {
-                ["debugworld"] = true
-            };
 
             SaveSystem.loadedRun = false;
-            WorldGeneration.runSettings = runSettings;
+            WorldGeneration.runSettings = new Dictionary<string, object>(RunSettings.GetPreset("normal").presetValues);
+            SceneManager.sceneLoaded += ApplyPendingDebugWorld;
             menu.StartCoroutine(menu.WaitLoad());
-            CUCoreLibPlugin.Log?.LogInfo("CUCoreLib launch override: starting normal debug world.");
+            CUCoreLibPlugin.Log?.LogInfo("Starting normal debug world...");
             return true;
+        }
+
+        private static void ApplyPendingDebugWorld(Scene scene, LoadSceneMode mode)
+        {
+            if (WorldGeneration.world == null) return;
+
+            SceneManager.sceneLoaded -= ApplyPendingDebugWorld;
+            WorldGeneration.world.biomeOverride = WorldGeneration.OverrideSceneType.Debug;
         }
 
         internal static bool TryConsumePendingSandboxCourse(TutorialHandler tutorialHandler)
@@ -102,7 +105,7 @@ namespace CUCoreLib.Helpers
             tutorialHandler.StartCourse(typeof(SandboxCourse));
             if (tutorialHandler.courseSelectScreen != null) tutorialHandler.courseSelectScreen.SetActive(false);
 
-            CUCoreLibPlugin.Log?.LogInfo("CUCoreLib launch override: entered sandbox course.");
+            CUCoreLibPlugin.Log?.LogInfo("Starting sandbox debug world...");
             return true;
         }
 
@@ -112,24 +115,24 @@ namespace CUCoreLib.Helpers
                 return false;
 
             _multiplayerQuickTestConsumed = true;
-            if (!MultiplayerBridge.IsAvailable)
+            if (!MultiplayerBridge.TryResolveRuntime())
             {
-                CUCoreLibPlugin.Log?.LogInfo("CUCoreLib multiplayerQuickTest skipped because KrokMP is not available.");
                 return false;
             }
 
-            var role = ClaimQuickTestRole();
+            var role = ClaimQuickTestRole(out var clientSlot);
             if (role == QuickTestRole.None)
             {
-                CUCoreLibPlugin.Log?.LogWarning("CUCoreLib multiplayerQuickTest could not determine a quick-test role.");
                 return false;
             }
 
             var address = NormalizeQuickTestAddress(_multiplayerQuickTestAddress?.Value);
-            var username = role == QuickTestRole.Host ? HostUserName : ClientUserName;
+            // Host -> Client, Client2, Client3...
+            var username = role == QuickTestRole.Host
+                ? HostUserName
+                : clientSlot <= 1 ? ClientUserName : ClientUserName + clientSlot.ToString(CultureInfo.InvariantCulture);
             if (!MultiplayerBridge.TryConfigureLocalIdentity(username, address))
             {
-                CUCoreLibPlugin.Log?.LogWarning("CUCoreLib multiplayerQuickTest failed to configure KrokMP localhost identity.");
                 return false;
             }
 
@@ -139,21 +142,20 @@ namespace CUCoreLib.Helpers
 
             if (!started)
             {
-                CUCoreLibPlugin.Log?.LogWarning("CUCoreLib multiplayerQuickTest failed to start localhost " + role + ".");
+                CUCoreLibPlugin.Log?.LogWarning("CCL failed to start localhost " + role + ".");
                 return false;
             }
 
-            _activeQuickTestRole = role;
             if (role == QuickTestRole.Host)
             {
+                MultiplayerBridge.TryEnableHostCheats();
+
                 CUCoreUtils.StartCoroutine(HostQuickTestStartRoutine(menu));
-                CUCoreLibPlugin.Log?.LogInfo("CUCoreLib multiplayerQuickTest: starting localhost host as 'Host'.");
                 return true;
             }
 
             CUCoreUtils.StartCoroutine(ClientQuickTestStartRoutine());
-            CUCoreLibPlugin.Log?.LogInfo("CUCoreLib multiplayerQuickTest: starting localhost client as 'Client'.");
-            return false;
+            return true;
         }
 
         private static System.Collections.IEnumerator HostQuickTestStartRoutine(PreRunScript menu)
@@ -167,16 +169,21 @@ namespace CUCoreLib.Helpers
             var liveMenu = menu != null ? menu : UnityEngine.Object.FindObjectOfType<PreRunScript>();
             if (liveMenu == null)
             {
-                CUCoreLibPlugin.Log?.LogWarning("CUCoreLib multiplayerQuickTest host start could not find PreRunScript.");
                 yield break;
             }
 
-            SaveSystem.loadedRun = false;
-            WorldGeneration.runSettings = liveMenu.runSettings ??
-                                          new Dictionary<string, object>(RunSettings.GetPreset("normal").presetValues);
-            liveMenu.StartRun();
+            if (_launchInSandbox != null && _launchInSandbox.Value)
+            {
+                liveMenu.StartTutorial();
+                yield return AutoConfirmCharacterSelectRoutine();
+                yield break;
+            }
 
-            CUCoreUtils.CallOnceWhen(() => WorldGeneration.world != null, TryAnnounceGameStart, 0.1f);
+            if (_launchInDebugWorld != null && _launchInDebugWorld.Value)
+            {
+                MultiplayerBridge.TryStartDebugWorld();
+            }
+
         }
 
         private static System.Collections.IEnumerator ClientQuickTestStartRoutine()
@@ -184,15 +191,20 @@ namespace CUCoreLib.Helpers
             Application.runInBackground = true;
             yield return new WaitForSecondsRealtime(1f);
             TrySkipWarningScreen();
+
+            if ((_launchInSandbox != null && _launchInSandbox.Value) ||
+                (_launchInDebugWorld != null && _launchInDebugWorld.Value))
+                yield return AutoConfirmCharacterSelectRoutine();
         }
 
-        private static void TryAnnounceGameStart()
+        private static System.Collections.IEnumerator AutoConfirmCharacterSelectRoutine()
         {
-            if (_activeQuickTestRole != QuickTestRole.Host) return;
-            if (!MultiplayerBridge.IsServer) return;
+            while (WorldGeneration.world == null)
+            {
+                MultiplayerBridge.TryConfirmCharacterSelect();
 
-            if (MultiplayerBridge.TryAnnounceGameStart())
-                CUCoreLibPlugin.Log?.LogInfo("CUCoreLib multiplayerQuickTest: announced game start to localhost clients.");
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
         }
 
         private static void TrySkipWarningScreen()
@@ -203,11 +215,17 @@ namespace CUCoreLib.Helpers
 
         private static string NormalizeQuickTestAddress(string address)
         {
-            return string.IsNullOrWhiteSpace(address) ? DefaultQuickTestAddress : address.Trim();
+            var trimmed = string.IsNullOrWhiteSpace(address) ? DefaultQuickTestAddress : address.Trim();
+
+            // Apparently 'localhost' isn't recognized >>
+            return trimmed.StartsWith("localhost", StringComparison.OrdinalIgnoreCase)
+                ? "127.0.0.1" + trimmed.Substring("localhost".Length)
+                : trimmed;
         }
 
-        private static QuickTestRole ClaimQuickTestRole()
+        private static QuickTestRole ClaimQuickTestRole(out int clientSlot)
         {
+            clientSlot = 0;
             try
             {
                 var directory = Path.GetDirectoryName(_quickTestStatePath);
@@ -215,65 +233,67 @@ namespace CUCoreLib.Helpers
 
                 var state = LoadQuickTestState().Normalize();
                 var processId = Process.GetCurrentProcess().Id;
-                var now = DateTime.UtcNow;
 
                 if (state.HostProcessId == processId) return QuickTestRole.Host;
-                if (state.ClientProcessId == processId) return QuickTestRole.Client;
+                if (state.ClientSlots.TryGetValue(processId, out clientSlot)) return QuickTestRole.Client;
 
-                if (!state.HasLiveHost)
+                if (state.HostProcessId == 0)
                 {
                     state.HostProcessId = processId;
-                    state.HostHeartbeatUtc = now;
-                    state.ClientProcessId = 0;
-                    state.ClientHeartbeatUtc = DateTime.MinValue;
+                    state.ClientSlots.Clear();
                     SaveQuickTestState(state);
                     return QuickTestRole.Host;
                 }
 
-                state.ClientProcessId = processId;
-                state.ClientHeartbeatUtc = now;
+                clientSlot = 1;
+                while (state.ClientSlots.ContainsValue(clientSlot)) clientSlot++;
+                state.ClientSlots[processId] = clientSlot;
                 SaveQuickTestState(state);
                 return QuickTestRole.Client;
             }
             catch (Exception ex)
             {
-                CUCoreLibPlugin.Log?.LogWarning("CUCoreLib multiplayerQuickTest failed to claim host/client role.\n" + ex);
+                CUCoreLibPlugin.Log?.LogWarning("CUCoreLib multiplayer testing failed to assign role..?\n" + ex);
                 return QuickTestRole.None;
             }
         }
 
         private static QuickTestState LoadQuickTestState()
         {
-            if (!File.Exists(_quickTestStatePath)) return new QuickTestState();
+            var state = new QuickTestState();
+            if (!File.Exists(_quickTestStatePath)) return state;
 
             try
             {
-                var contents = File.ReadAllText(_quickTestStatePath, Encoding.UTF8);
-                var parts = contents.Split('|');
-                if (parts.Length < 4) return new QuickTestState();
+                var parts = File.ReadAllText(_quickTestStatePath, Encoding.UTF8).Split('|');
+                state.HostProcessId = ParseInt(parts[0]);
+                if (parts.Length < 2) return state;
 
-                return new QuickTestState
+                foreach (var entry in parts[1].Split(','))
                 {
-                    HostProcessId = ParseInt(parts[0]),
-                    HostHeartbeatUtc = ParseUtc(parts[1]),
-                    ClientProcessId = ParseInt(parts[2]),
-                    ClientHeartbeatUtc = ParseUtc(parts[3])
-                };
+                    var pair = entry.Split(':');
+                    if (pair.Length != 2) continue;
+
+                    var pid = ParseInt(pair[0]);
+                    var slot = ParseInt(pair[1]);
+                    if (pid > 0 && slot > 0) state.ClientSlots[pid] = slot;
+                }
             }
             catch
             {
                 return new QuickTestState();
             }
+
+            return state;
         }
 
         private static void SaveQuickTestState(QuickTestState state)
         {
-            var normalized = state.Normalize();
-            var serialized = string.Join("|",
-                normalized.HostProcessId.ToString(CultureInfo.InvariantCulture),
-                normalized.HostHeartbeatUtc.ToString("O", CultureInfo.InvariantCulture),
-                normalized.ClientProcessId.ToString(CultureInfo.InvariantCulture),
-                normalized.ClientHeartbeatUtc.ToString("O", CultureInfo.InvariantCulture));
+            var clients = new List<string>();
+            foreach (var pair in state.ClientSlots)
+                clients.Add(pair.Key.ToString(CultureInfo.InvariantCulture) + ":" + pair.Value.ToString(CultureInfo.InvariantCulture));
+
+            var serialized = state.HostProcessId.ToString(CultureInfo.InvariantCulture) + "|" + string.Join(",", clients);
             File.WriteAllText(_quickTestStatePath, serialized, Encoding.UTF8);
         }
 
@@ -282,22 +302,14 @@ namespace CUCoreLib.Helpers
             return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0;
         }
 
-        private static DateTime ParseUtc(string value)
-        {
-            return DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed)
-                ? parsed
-                : DateTime.MinValue;
-        }
-
-        private static bool IsProcessSlotAlive(int processId, DateTime heartbeatUtc)
+        private static bool IsProcessAlive(int processId)
         {
             if (processId <= 0) return false;
-            if (heartbeatUtc == DateTime.MinValue) return false;
-            if ((DateTime.UtcNow - heartbeatUtc).TotalSeconds > QuickTestStateTtlSeconds) return false;
 
             try
             {
-                return !Process.GetProcessById(processId).HasExited;
+                var process = Process.GetProcessById(processId);
+                return !process.HasExited && process.ProcessName == Process.GetCurrentProcess().ProcessName;
             }
             catch
             {
@@ -315,26 +327,16 @@ namespace CUCoreLib.Helpers
         private sealed class QuickTestState
         {
             public int HostProcessId;
-            public DateTime HostHeartbeatUtc;
-            public int ClientProcessId;
-            public DateTime ClientHeartbeatUtc;
-
-            public bool HasLiveHost => IsProcessSlotAlive(HostProcessId, HostHeartbeatUtc);
-            public bool HasLiveClient => IsProcessSlotAlive(ClientProcessId, ClientHeartbeatUtc);
+            public readonly Dictionary<int, int> ClientSlots = new Dictionary<int, int>();
 
             public QuickTestState Normalize()
             {
-                if (!HasLiveHost)
-                {
-                    HostProcessId = 0;
-                    HostHeartbeatUtc = DateTime.MinValue;
-                }
+                if (!IsProcessAlive(HostProcessId)) HostProcessId = 0;
 
-                if (!HasLiveClient)
-                {
-                    ClientProcessId = 0;
-                    ClientHeartbeatUtc = DateTime.MinValue;
-                }
+                var dead = new List<int>();
+                foreach (var pid in ClientSlots.Keys)
+                    if (!IsProcessAlive(pid)) dead.Add(pid);
+                foreach (var pid in dead) ClientSlots.Remove(pid);
 
                 return this;
             }

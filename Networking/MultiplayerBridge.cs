@@ -182,6 +182,9 @@ namespace CUCoreLib.Networking
             {
                 SetStaticString(_mainMenuType, "USERINPUT_NAME", username);
                 SetStaticString(_mainMenuType, "USERINPUT_IPPORT", address);
+
+                var explicitName = _mpType.GetField("ExplicitSessionName", BindingFlags.Public | BindingFlags.Static);
+                if (explicitName != null && explicitName.FieldType == typeof(bool)) explicitName.SetValue(null, true);
                 return true;
             }
             catch (Exception ex)
@@ -199,6 +202,80 @@ namespace CUCoreLib.Networking
         public static bool TryStartLocalQuickTestClient(string address)
         {
             return TryStartLocalConnection(address, "Client");
+        }
+
+        internal static bool TryStartDebugWorld()
+        {
+            if (!TryResolveRuntime()) return false;
+
+            try
+            {
+                var method = _krokAssembly.GetType("Together.WorldMP", false)?.GetMethod("StartDebugWorld",
+                    BindingFlags.Public | BindingFlags.Static, null, Type.EmptyTypes, null);
+                if (method == null) return false;
+
+                method.Invoke(null, null);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                CUCoreLibPlugin.Log?.LogWarning("CUCoreLib failed to start the KrokMP debug world.\n" + ex);
+                return false;
+            }
+        }
+
+        internal static bool TryEnableHostCheats()
+        {
+            if (!TryResolveRuntime()) return false;
+
+            try
+            {
+                const BindingFlags flags = BindingFlags.Public | BindingFlags.Static;
+                var rulesField = _mpType.GetField("rules", flags);
+                var applyGameRules = _mpType.GetMethod("ApplyGameRules", flags, null, Type.EmptyTypes, null);
+                if (rulesField == null || applyGameRules == null) return false;
+
+                var rules = rulesField.GetValue(null);
+                var svCheats = rules?.GetType().GetField("sv_cheats");
+                var clientCheats = rules?.GetType().GetField("AllowClientCheatCommands");
+                if (svCheats == null || clientCheats == null) return false;
+
+                svCheats.SetValue(rules, true);
+                clientCheats.SetValue(rules, true);
+                rulesField.SetValue(null, rules);
+                applyGameRules.Invoke(null, null);
+                return true;
+            }
+            catch //(Exception ex)
+            {
+                return false;
+            }
+        }
+
+        internal static bool TryConfirmCharacterSelect()
+        {
+            if (!TryResolveRuntime()) return false;
+
+            try
+            {
+                var type = _krokAssembly.GetType("Together.CharacterSelectWait", false);
+                if (type == null) return false;
+
+                const BindingFlags flags = BindingFlags.Public | BindingFlags.Static;
+                if (!(type.GetProperty("Waiting", flags)?.GetValue(null, null) is bool waiting) || !waiting) return false;
+                if (type.GetProperty("LocalConfirmed", flags)?.GetValue(null, null) is bool confirmed && confirmed) return false;
+
+                var setLocalReady = type.GetMethod("SetLocalReady", flags, null, new[] { typeof(bool) }, null);
+                if (setLocalReady == null) return false;
+
+                setLocalReady.Invoke(null, new object[] { true });
+                return true;
+            }
+            catch //(Exception ex)
+            {
+                //CUCoreLibPlugin.Log?.LogWarning("We failed to confirm KrokMP character select.\n" + ex);
+                return false;
+            }
         }
 
         public static bool TryAnnounceGameStart()
@@ -821,7 +898,7 @@ namespace CUCoreLib.Networking
             IsAvailable = true;
         }
 
-        private static bool TryResolveRuntime()
+        internal static bool TryResolveRuntime()
         {
             if (_krokAssembly == null)
                 _krokAssembly = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(assembly =>
@@ -1167,7 +1244,7 @@ namespace CUCoreLib.Networking
 
             try
             {
-                var targetAddress = string.IsNullOrWhiteSpace(address) ? "localhost:7790" : address.Trim();
+                var targetAddress = string.IsNullOrWhiteSpace(address) ? "127.0.0.1:7790" : address.Trim();
                 var mode = Enum.Parse(_netModeType, modeName);
                 var result = _liteNetConnectMethod.Invoke(null, new object[] { targetAddress, mode });
                 return result is bool connected && connected;
