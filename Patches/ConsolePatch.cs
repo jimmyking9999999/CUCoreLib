@@ -206,6 +206,25 @@ namespace CUCoreLib.Patches
                 }, BuildSetTileAutofill(), ("tileIndex", "Vanilla index or registered custom tile ID/index."),
                 ("position", "Tile position.")));
 
+            // Might need to change this command to `structure` and add compat with custom structures, but for now this is fine.
+            ConsoleScript.Commands.Add(new Command("setstructure",
+                "Places a CUCoreLib-registered structure centered on the chosen position.",
+                delegate(string[] args)
+                {
+                    CUCoreUtils.ConsoleCheckForWorld(__instance);
+
+                    if (args.Length < 2) throw new Exception("Usage: setstructure [structureId] [position]");
+
+                    Vector2 worldPosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+                    if (args.Length > 2) worldPosition = ParsePositionOrThrow(__instance, args[2]);
+
+                    if (!StructureRegistry.Place(args[1], worldPosition))
+                        throw new Exception($"'{args[1]}' is not a registered structure ID.");
+
+                    CUCoreUtils.ConsoleLog(__instance, $"Placed structure '{args[1]}' at {worldPosition}.");
+                }, new Dictionary<int, List<string>> { { 0, StructureRegistry.GetRegisteredIds().ToList() } },
+                ("structureId", "Registered structure ID."), ("position", "Structure center position.")));
+
             ConsoleCommandRegistry.InjectRegisteredCommands();
             RefreshRuntimeAutofill();
             HookHealCommand();

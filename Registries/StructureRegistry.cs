@@ -28,6 +28,7 @@ namespace CUCoreLib.Registries
         private const int LargeSpawnCountWarningThreshold = 40;
         private const string ConditionPercentKey = "conditionPercent";
         private const string HealthKey = "health";
+        private const string LiquidFillRowsKey = "liquidFillRows";
 
         private static readonly Dictionary<string, RegisteredStructureDefinition> RegisteredDefinitions =
             new Dictionary<string, RegisteredStructureDefinition>(StringComparer.OrdinalIgnoreCase);
@@ -449,7 +450,7 @@ namespace CUCoreLib.Registries
             var backgroundStructure = ParseStringGrid(
                 definition.BackgroundShape,
                 GlobalBlockMap,
-                null,
+                definition.EntityMap,
                 null,
                 null,
                 null,
@@ -1320,6 +1321,8 @@ namespace CUCoreLib.Registries
             if (!Mathf.Approximately(scaleX, 1f) || !Mathf.Approximately(scaleY, 1f))
                 instance.transform.localScale = new Vector3(scaleX, scaleY, instance.transform.localScale.z);
 
+            TryApplyLiquidFillRows(definition.CustomProperties, instance);
+
             if (instance.TryGetComponent<BuildingEntity>(out var building))
             {
                 building.blockPlacedOn = WorldGeneration.world.WorldToBlockPos(position + Vector2.down * 0.5f);
@@ -1330,6 +1333,42 @@ namespace CUCoreLib.Registries
                     float.TryParse(rawHealth, NumberStyles.Float, CultureInfo.InvariantCulture, out var health) &&
                     health > 0f)
                     building.SetHealth(health);
+            }
+        }
+
+        private static void TryApplyLiquidFillRows(Dictionary<string, string> customProperties, GameObject instance)
+        {
+            if (customProperties == null ||
+                !customProperties.TryGetValue(LiquidFillRowsKey, out var rawRows) ||
+                string.IsNullOrWhiteSpace(rawRows) ||
+                !instance.TryGetComponent<WaterContainerItem>(out var container))
+                return;
+
+            JArray rows;
+            try
+            {
+                rows = JArray.Parse(rawRows);
+            }
+            catch //(Exception ex)
+            {
+                return;
+            }
+
+            container.DrainAll();
+            foreach (var token in rows)
+            {
+                if (!(token is JObject row)) continue;
+                var liquidId = row.Value<string>("liquidId")?.Trim().ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(liquidId) || !Liquids.LiquidExists(liquidId)) continue;
+
+                var chance = Mathf.Clamp(row.Value<float?>("chancePercent") ?? 100f, 0f, 100f) * 0.01f;
+                if (StructureSeededRandom.Value > chance) continue;
+
+                var amount = Mathf.Max(0f, row.Value<float?>("maxMl") ?? 0f);
+                if (amount <= 0f) continue;
+
+                container.AddLiquid(liquidId, amount);
+                if (container.SpaceLeft <= 0f) break;
             }
         }
 
