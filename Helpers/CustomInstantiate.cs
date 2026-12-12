@@ -131,7 +131,6 @@ namespace CUCoreLib.Helpers
             if (string.IsNullOrWhiteSpace(id)) return null;
             id = SpawnIdHelpers.NormalizeSpawnId(id);
 
-            // Templates are inactive Items, so sweeps like Together's client world clear can destroy them; rebuild then.
             if (_templateCache.TryGetValue(id, out var cachedTemplate) && cachedTemplate != null) return cachedTemplate;
 
             if (!ItemRegistry.RegisteredItems.TryGetValue(id, out var itemInfo)) return null;

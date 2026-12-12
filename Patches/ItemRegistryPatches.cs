@@ -16,7 +16,6 @@ namespace CUCoreLib.Patches
     internal static class ItemRegistryPatches
     {
         private static readonly MethodInfo WearableCreateSpritesMethod =
-            AccessTools.Method(typeof(Wearable), "CreateSprites", new[] { typeof(Body) }) ??
             AccessTools.Method(typeof(Wearable), "CreateSprites");
 
         private static readonly FieldInfo NotSpawnWithBatteryField =
@@ -891,11 +890,11 @@ namespace CUCoreLib.Patches
                 if (sprite != null)
                 {
                     if (!animated) __instance.itemImg.sprite = sprite;
+                    var iconScale = ResolveInventoryIconScale(item, def);
                     __instance.itemImg.rectTransform.sizeDelta =
-                        PlayerCamera.ImageSizeDelta(sprite.texture, 3f, __instance.maxImageSize) *
-                        ResolveInventoryIconScale(item, def);
+                        PlayerCamera.ImageSizeDelta(sprite.texture, 3f, __instance.maxImageSize) * iconScale;
                     if (__instance.waterFill != null)
-                        __instance.waterFill.rectTransform.localScale = Vector3.one * ResolveInventoryIconScale(item, def);
+                        __instance.waterFill.rectTransform.localScale = Vector3.one * iconScale;
                 }
 
                 if (animated) return;

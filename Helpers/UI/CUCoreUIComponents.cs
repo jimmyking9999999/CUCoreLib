@@ -145,7 +145,6 @@ namespace CUCoreLib.Helpers
         private List<RaycastResult> Raycast(Vector2 pos)
         {
             hits.Clear();
-            // A disabled raycaster still raycasts when asked directly; it just isn't fed real mouse events.
             raycaster.Raycast(new PointerEventData(EventSystem.current) { position = pos }, hits);
             hits.Sort((a, b) => b.depth.CompareTo(a.depth));
             return hits;

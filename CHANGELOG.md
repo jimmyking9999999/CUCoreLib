@@ -7,7 +7,20 @@ I figured that this would be nice to have, as to easily take a look at everythin
 
 **Fixes** refers to bugfixes that will not or are very unlikely to break your mod
 
-# v1.2 (Nightly)
+# v1.2.1 (Nightly)
+
+### New Stuff!
+-
+
+### Changes
+- Removed `debugwatch`
+
+### Fixes
+- Some more MP integration/compatibility
+- Main menu polling adjustments (`AwaitMainMenu`, sprite preloading)
+- Smaller per-frame allocation fixes (inventory icons, body animations, status sync, wait loops)
+
+# v1.2 (Stable)
 
 ### New Stuff!
 - Added `CUCoreUtils.EditRecipe(resultId, edit)` and `CUCoreUtils.EditRecipes(match, edit)` to edit vanilla or custom recipes, and `RecipeRegistry.Register(recipe, isUnlocked)`, `CUCoreUtils.LockRecipe(resultId, isUnlocked)` and `RecipeRegistry.SetUnlockCondition(recipe, isUnlocked)` for hidden recipes (e.g. MERC scarf)
@@ -27,7 +40,7 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Added many additional hook locations to CUCoreUtils.
 - That is, `OnCrafted`, `OnEat`, `OnDrink`, `OnItemPickup`, `OnWearableEquip`, `OnWearableRemove`, `OnItemHover`, `OnItemHoverDrop`, `OnItemUse`, `OnItemDrop`, `OnLevelUp`, `OnDamaged(limb, damage)`, and `OnRunStart` (new runs only, not loaded saves).
 - Released CUCoreUI, for CUCoreLib's UI module. This uses a custom `.cclui.json` layout, with no Unity needed. See https://cucorelib.jimmyking.dev/docs/minigames/
-- This has been in development for about a month now (see commit https://github.com/jimmyking9999999/CUCoreLib/commit/83769577d92019fc6b3d13e8d38c83aed15b459e), and I think it's in a stable enough state as to allow people to mess around with it on nightly. Yay!
+- This has been in development for about a month now (see commit https://github.com/jimmyking9999999/CUCoreLib/commit/83769577d92019fc6b3d13e8d38c83aed15b459e), and I think it's in a stable enough state as to allow people to mess around with it on ~~nightly~~ stable. Yay!
 
 ### Changes
 -  !! Custom recipes are now injected as fresh copies each run, matching vanilla !!
@@ -47,10 +60,11 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Several MP compat adjustments & QoL
 - Some instances of modded items from a host you joined should longer bleed into your own runs or lobbies
 
-# v1.1 (Stable. Fullgame! Yay!)
+# v1.1
 - Note: v1.1 is the last release that promises Demo support, so new changes or APIs added after this update (v1.2 or higher) can break on a Demo install
 
 ### New Stuff!
+- We're no longer in alpha! Look how far we've come <3
 - In lieu of adding a bunch of other changelogs, "Full steam release support".
 - Updated Assembly-CSharp.dll reference to fullgame ver ^
 - Added `.ase`/`.aseprite` file extension support

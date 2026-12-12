@@ -14,7 +14,7 @@ namespace CUCoreLib.Helpers
     /// <summary>
     /// Translates mod callbacks (item use, liquid drink, liquid limb use/apply/inject) into a data effect tree on a peer that has the mod, so
     /// multiplayer peers without the mod can replay them.
-    /// 
+    ///
     /// ...hopefully. ;P
     /// </summary>
     internal static class DelegateEffectLifter
@@ -35,21 +35,21 @@ namespace CUCoreLib.Helpers
 
         private static readonly HashSet<string> MathFunctions = new HashSet<string>
         {
-            // Deterministic, feel free to add more 
+            // Deterministic, feel free to add more
             "Clamp01", "Clamp", "Min", "Max", "Abs", "Round", "Floor", "Ceil", "Lerp", "Sqrt", "Pow", "Sign",
             "RoundToInt", "FloorToInt", "CeilToInt", "MoveTowards"
         };
 
         // !! Read me !! //
 
-        /* 
-        
+        /*
+
         - Snapshot data comes from the host only, and we assume it is not trusted. As such,
         - Replay may only touch the game members below!! (which are what vanilla's own item/liquid callbacks use)
 
         - file writes, processes, assembly loading, reflection, networking, etc... should never be added.
-        
-        Similarly, a broad public game method rule is not safe (e.g. ConsoleScript.ExecuteCommand runs any console command).  
+
+        Similarly, a broad public game method rule is not safe (e.g. ConsoleScript.ExecuteCommand runs any console command).
         */
 
         // `DeclaringType.Method(ParamType,...)` uses same type names
@@ -85,7 +85,7 @@ namespace CUCoreLib.Helpers
             "Painkillers", "SleepingPills", "Antidepressants"
         };
 
-        // Components that may be looked up 
+        // Components that may be looked up
         // Code will still need to be route though allowedmethods
         private static readonly HashSet<string> AllowedGetComponents = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -743,7 +743,7 @@ namespace CUCoreLib.Helpers
                             break;
                         }
 
-                       
+
                         case "newobj":
                         {
                             var ctor = code.Module.ResolveMethod((int)ins.Operand, code.TypeArgs, code.MethodArgs) as ConstructorInfo;
@@ -1388,7 +1388,6 @@ namespace CUCoreLib.Helpers
                         found = method;
                 }
 
-                // Keys are host-chosen strings: bound the cache so a hostile snapshot cannot grow it forever.
                 if (MethodCache.Count < 1024) MethodCache[key] = found;
                 return found;
             }

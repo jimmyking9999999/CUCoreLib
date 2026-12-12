@@ -228,8 +228,6 @@
         <Compile Include="Helpers\CraftingTabStrip.cs"/>
         <Compile Include="Helpers\LiquidVisualHelper.cs"/>
         <Compile Include="Helpers\CustomBuildingRuntime.cs"/>
-        <Compile Include="Helpers\DebugWatchConsoleCommands.cs"/>
-        <Compile Include="Helpers\DebugWatchService.cs"/>
         <Compile Include="Helpers\CCLBody.cs"/>
         <Compile Include="Helpers\MinigameHelpers.cs"/>
         <Compile Include="Helpers\ExtensionData.cs"/>
@@ -265,6 +263,7 @@
         <Compile Include="Patches\LaunchOverridePatches.cs"/>
         <Compile Include="Patches\ItemRegistryPatches.cs"/>
         <Compile Include="Patches\LocalePatches.cs"/>
+        <Compile Include="Patches\MetamorphicCrystalPatch.cs"/>
         <Compile Include="Patches\LiquidRegistryPatches.cs"/>
         <Compile Include="Patches\LiquidTileRegistryPatches.cs"/>
         <Compile Include="Patches\ModOptionsPatches.cs"/>

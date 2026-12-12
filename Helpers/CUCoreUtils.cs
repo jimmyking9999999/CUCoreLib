@@ -513,11 +513,9 @@ namespace CUCoreLib.Helpers
 
         public static IEnumerator AwaitMainMenu(float checkRepeatTimeSeconds = 0f)
         {
+            var wait = checkRepeatTimeSeconds > 0f ? new WaitForSecondsRealtime(checkRepeatTimeSeconds) : null;
             while (!IsMainMenuReady())
-                if (checkRepeatTimeSeconds <= 0f)
-                    yield return null;
-                else
-                    yield return new WaitForSecondsRealtime(checkRepeatTimeSeconds);
+                yield return wait;
         }
 
         // Camelcase aliases go hard. Shouldn't affect VS code, but tell me if it does for your own other IDE
@@ -528,11 +526,9 @@ namespace CUCoreLib.Helpers
 
         public static IEnumerator AwaitWorldGeneration(float checkRepeatTimeSeconds = 0f)
         {
+            var wait = checkRepeatTimeSeconds > 0f ? new WaitForSecondsRealtime(checkRepeatTimeSeconds) : null;
             while (!IsWorldGenerationReady())
-                if (checkRepeatTimeSeconds <= 0f)
-                    yield return null;
-                else
-                    yield return new WaitForSecondsRealtime(checkRepeatTimeSeconds);
+                yield return wait;
         }
 
         public static IEnumerator awaitWorldGeneration(float checkRepeatTimeSeconds = 0f)
@@ -549,12 +545,9 @@ namespace CUCoreLib.Helpers
 
         private static IEnumerator CallWhenRoutine(Func<bool> condition, Action action, float checkRepeatTimeSeconds)
         {
-            if (checkRepeatTimeSeconds <= 0f)
-                while (!condition())
-                    yield return null;
-            else
-                while (!condition())
-                    yield return new WaitForSecondsRealtime(checkRepeatTimeSeconds);
+            var wait = checkRepeatTimeSeconds > 0f ? new WaitForSecondsRealtime(checkRepeatTimeSeconds) : null;
+            while (!condition())
+                yield return wait;
 
             action();
         }
@@ -562,6 +555,7 @@ namespace CUCoreLib.Helpers
         private static IEnumerator CallWhenRepeatingRoutine(Func<bool> condition, Action action, float checkRepeatTimeSeconds)
         {
             bool wasTrue = false;
+            var wait = checkRepeatTimeSeconds > 0f ? new WaitForSecondsRealtime(checkRepeatTimeSeconds) : null;
 
             while (true)
             {
@@ -579,10 +573,7 @@ namespace CUCoreLib.Helpers
                 }
 
                 wasTrue = isTrue;
-                if (checkRepeatTimeSeconds <= 0f)
-                    yield return null;
-                else
-                    yield return new WaitForSecondsRealtime(checkRepeatTimeSeconds);
+                yield return wait;
             }
         }
 
@@ -590,7 +581,7 @@ namespace CUCoreLib.Helpers
         {
             if (WorldGeneration.world != null) return false;
 
-            return Object.FindObjectOfType<PreRunScript>() != null;
+            return PreRunScript.instance != null;
         }
 
         public static bool IsWorldGenerationReady()

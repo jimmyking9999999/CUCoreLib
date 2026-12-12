@@ -293,8 +293,6 @@ namespace CUCoreLib.Networking
             var root = new JObject();
             var liquids = new JArray();
 
-            // This peer is the ordering source: publish the exact registry order KrokMP's byte IDs
-            // are derived from, so clients rebuild the same indexes instead of their own load order.
             KrokMpCompatibilityPatches.SetCanonicalLiquidOrder(null);
             if (Liquids.Registry != null)
                 root["__registryOrder"] = new JArray(Liquids.Registry.Keys.ToArray());

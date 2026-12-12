@@ -423,14 +423,12 @@ namespace CUCoreLib.Patches
         private static string InputText(WorldSettingDefinition setting) =>
             Convert.ToString(Get(setting.Id), CultureInfo.InvariantCulture) ?? string.Empty;
 
-        // Mirrors RunSettingDisplay.UpdateSetting: a user edit moves the preset highlight to "Custom" (index 6).
         private static void UserSet(string id, object value)
         {
             Set(id, value);
             if (PreRunScript.instance != null) PreRunScript.instance.currentPreset = 6;
         }
 
-        // Empty (or unparsable) input resets to the default.
         private static object ParseInput(WorldSettingDefinition setting, string text)
         {
             if (string.IsNullOrWhiteSpace(text)) return null;

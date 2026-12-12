@@ -212,7 +212,7 @@ namespace CUCoreLib.Helpers
             var image = go.AddComponent<Image>();
             image.sprite = CUCoreUIAssets.Resolve(spec, el.spriteBorder, el.spritePpu, ctx.ModAssembly);
             image.color = CUCoreUIAssets.Color(color, Color.white);
-            // Sprite "None" hides the graphic. Alpha 0 keeps it as the button's click target; SetSprite reveals it.
+            // Sprite "None" hides the graphic, whereas 0 alpha is a transparent graphic
             if (string.IsNullOrEmpty(spec))
             {
                 image.color = new Color(image.color.r, image.color.g, image.color.b, 0f);

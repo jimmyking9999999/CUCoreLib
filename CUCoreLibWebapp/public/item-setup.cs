@@ -1,4 +1,4 @@
-// Decompiled game code for all current items in the v7-pre demo version.
+// Decompiled game code for all current items in the full game (Item.SetupItems).
 // You can copy almost anything inside the ItemInfo{} brackets and it will work with CUCoreLib
 /*
 
@@ -57,10 +57,10 @@ public static void SetupItems()
 		combineable = true,
 		weight = 0.9f,
 		scaleWeightWithCondition = true,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			limb.CreateTemporarySprite(Resources.Load<Sprite>("Special/bandageWrap"), 0f, Color.white, scaleLimb: true);
-			MinigameBase.main.StartMinigame(new BandageMinigame(delegate(float normalAngle)
+			MinigameBase.main.StartMinigame(new BandageMinigame((float normalAngle) =>
 			{
 				float num = 12f;
 				float num2 = normalAngle / num;
@@ -88,11 +88,11 @@ public static void SetupItems()
 		usableOnLimb = true,
 		destroyAtZeroCondition = true,
 		combineable = true,
-		weight = 0.5f,
+		weight = 0.3f,
 		scaleWeightWithCondition = true,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			MinigameBase.main.StartMinigame(new BandageMinigame(delegate(float normalAngle)
+			MinigameBase.main.StartMinigame(new BandageMinigame((float normalAngle) =>
 			{
 				float num = 8f;
 				float num2 = normalAngle / num;
@@ -118,22 +118,25 @@ public static void SetupItems()
 		combineable = true,
 		weight = 0.9f,
 		scaleWeightWithCondition = true,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			MinigameBase.main.StartMinigame(new BandageMinigame(delegate(float normalAngle)
+			if (!limb.prostheticInfo.hasProsthetic)
 			{
-				float num = 10f;
-				float num2 = normalAngle / num;
-				item.condition -= num2;
-				limb.skinHealAmount += num2 * 100f;
-				CoUtils.instance.DoTimedOp("bruisekit" + limb.name, delegate
+				MinigameBase.main.StartMinigame(new BandageMinigame((float normalAngle) =>
 				{
-					limb.muscleHealth += 1f;
-				}, num2 * 140f);
-				limb.pain -= num2 * 80f;
-				limb.dislocationTimer -= num2 * 80f;
-			}, Color.green, limb), item);
-			limb.CreateTemporarySprite(Resources.Load<Sprite>("Special/bandageWrap"), 0f, Color.green, scaleLimb: true);
+					float num = 10f;
+					float num2 = normalAngle / num;
+					item.condition -= num2;
+					limb.skinHealAmount += num2 * 100f;
+					CoUtils.instance.DoTimedOp("bruisekit" + limb.name, () =>
+					{
+						limb.muscleHealth++;
+					}, num2 * 140f);
+					limb.pain -= num2 * 80f;
+					limb.dislocationTimer -= num2 * 80f;
+				}, Color.green, limb), item);
+				limb.CreateTemporarySprite(Resources.Load<Sprite>("Special/bandageWrap"), 0f, Color.green, scaleLimb: true);
+			}
 		},
 		value = 12,
 		tags = "medicine",
@@ -147,16 +150,19 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		combineable = true,
 		weight = 0.1f,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			limb.body.DoGoreSound();
-			limb.pain += 12.5f;
-			limb.skinHealAmount += 25f;
-			CoUtils.instance.DoTimedOp("suture" + limb.name, delegate
+			if (!limb.prostheticInfo.hasProsthetic)
 			{
-				limb.bleedAmount -= 4.5f;
-			}, 10f);
-			item.condition -= 0.51f;
+				limb.body.DoGoreSound();
+				limb.pain += 12.5f;
+				limb.skinHealAmount += 25f;
+				CoUtils.instance.DoTimedOp("suture" + limb.name, () =>
+				{
+					limb.bleedAmount -= 4.5f;
+				}, 10f);
+				item.condition -= 0.51f;
+			}
 		},
 		value = 8,
 		tags = "dressing,medicine",
@@ -170,9 +176,9 @@ public static void SetupItems()
 		usableOnLimb = true,
 		destroyAtZeroCondition = true,
 		weight = 0.2f,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			if (!limb.isVital && limb != limb.body.limbs[2] && !limb.GetComponent<TourniquetScript>())
+			if (!limb.prostheticInfo.hasProsthetic && !limb.isVital && limb != limb.body.limbs[2] && !limb.GetComponent<TourniquetScript>())
 			{
 				item.condition -= 0.125f;
 				limb.AddComponent<TourniquetScript>().condition = item.condition;
@@ -193,7 +199,7 @@ public static void SetupItems()
 		combineable = true,
 		weight = 0.25f,
 		scaleWeightWithCondition = true,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			limb.skinHealAmount += 3f;
 			limb.bandageSlowAmount += 6f;
@@ -215,9 +221,9 @@ public static void SetupItems()
 		combineable = true,
 		weight = 0.8f,
 		scaleWeightWithCondition = true,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			MinigameBase.main.StartMinigame(new BandageMinigame(delegate(float normalAngle)
+			MinigameBase.main.StartMinigame(new BandageMinigame((float normalAngle) =>
 			{
 				float num = 15f;
 				float num2 = normalAngle / num;
@@ -247,9 +253,9 @@ public static void SetupItems()
 		combineable = true,
 		weight = 0.8f,
 		scaleWeightWithCondition = true,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			MinigameBase.main.StartMinigame(new BandageMinigame(delegate(float normalAngle)
+			MinigameBase.main.StartMinigame(new BandageMinigame((float normalAngle) =>
 			{
 				float num = 15f;
 				float num2 = normalAngle / num;
@@ -279,15 +285,15 @@ public static void SetupItems()
 		combineable = true,
 		weight = 0.8f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.condition -= 0.05f;
 			body.wetness *= 0.5f;
 			Sound.Play("splint", item.transform.position);
 		},
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			MinigameBase.main.StartMinigame(new BandageMinigame(delegate(float normalAngle)
+			MinigameBase.main.StartMinigame(new BandageMinigame((float normalAngle) =>
 			{
 				float num = 8f;
 				float num2 = normalAngle / num;
@@ -314,9 +320,9 @@ public static void SetupItems()
 		combineable = true,
 		weight = 0.9f,
 		scaleWeightWithCondition = true,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			MinigameBase.main.StartMinigame(new BandageMinigame(delegate(float normalAngle)
+			MinigameBase.main.StartMinigame(new BandageMinigame((float normalAngle) =>
 			{
 				float num = 12f;
 				float num2 = normalAngle / num;
@@ -348,9 +354,9 @@ public static void SetupItems()
 		combineable = true,
 		weight = 1f,
 		scaleWeightWithCondition = true,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			MinigameBase.main.StartMinigame(new BandageMinigame(delegate(float normalAngle)
+			MinigameBase.main.StartMinigame(new BandageMinigame((float normalAngle) =>
 			{
 				float num = 12f;
 				float num2 = normalAngle / num;
@@ -381,10 +387,10 @@ public static void SetupItems()
 		decayMinutes = 20f,
 		combineable = true,
 		weight = 0.8f,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			Sound.Play("goo", limb.transform.position);
-			MinigameBase.main.StartMinigame(new BandageMinigame(delegate(float normalAngle)
+			MinigameBase.main.StartMinigame(new BandageMinigame((float normalAngle) =>
 			{
 				float num = 2.5f;
 				float num2 = normalAngle / num;
@@ -400,7 +406,8 @@ public static void SetupItems()
 		qualities = new List<CraftingQuality>
 		{
 			new CraftingQuality("foliage")
-		}
+		},
+		untradeable = true
 	});
 	GlobalItems.Add("paincream", new LiquidItemInfo
 	{
@@ -418,7 +425,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("reliefcream", 100f)
 		},
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().ApplyToLimb(limb, 10f);
 		},
@@ -442,7 +449,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("woundglue", 80f)
 		},
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().ApplyToLimb(limb, 20f);
 		},
@@ -459,9 +466,9 @@ public static void SetupItems()
 		destroyAtZeroCondition = false,
 		combineable = true,
 		weight = 1.1f,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			if (item.condition > 0f)
+			if (!limb.prostheticInfo.hasProsthetic && item.condition > 0f)
 			{
 				Sound.Play("boneweld", limb.body.transform.position);
 				limb.skinHealth -= 25f;
@@ -476,6 +483,187 @@ public static void SetupItems()
 		value = 20,
 		tags = "medicine",
 		rec = new Recognition(12)
+	});
+	GlobalItems.Add("peglimb", new ItemInfo
+	{
+		category = "custom",
+		slotRotation = -45f,
+		usable = false,
+		usableOnLimb = true,
+		destroyAtZeroCondition = true,
+		weight = 2f,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			if (!limb.isAbdomen && !limb.isVital)
+			{
+				PlayerCamera.main.DoAlert(Locale.GetOther("alertprosthesisbody"));
+			}
+			else
+			{
+				Limb[] connectedLimbs = limb.connectedLimbs;
+				foreach (Limb limb2 in connectedLimbs)
+				{
+					if (limb2.dismembered)
+					{
+						int num = 7;
+						if (limb.body.skills.INT < num && UnityEngine.Random.value > (float)limb.body.skills.INT / (float)num * 0.4f)
+						{
+							limb.body.DoGoreSound();
+							limb.skinHealth -= 8f;
+							limb.muscleHealth -= 5f;
+							limb.pain += 10f;
+							limb.bleedAmount += 2f;
+							PlayerCamera.main.DoAlert(Locale.GetOther("alertprosthesisfail").Replace("<>", num.ToString()));
+						}
+						else
+						{
+							limb2.AttachProsthetic(PegLimbInfo());
+							UnityEngine.Object.Destroy(item.gameObject);
+						}
+						return;
+					}
+				}
+				if (limb.isVital)
+				{
+					PlayerCamera.main.DoAlert(Locale.GetOther("alertprosthesisarm"));
+				}
+				else
+				{
+					PlayerCamera.main.DoAlert(Locale.GetOther("alertprosthesisleg"));
+				}
+			}
+		},
+		value = 10,
+		rec = new Recognition(7),
+		untradeable = true
+	});
+	GlobalItems.Add("steelprosthesis", new ItemInfo
+	{
+		category = "utility",
+		slotRotation = -45f,
+		usable = false,
+		usableOnLimb = true,
+		destroyAtZeroCondition = true,
+		weight = 2.5f,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			if (!limb.isAbdomen && !limb.isVital)
+			{
+				PlayerCamera.main.DoAlert(Locale.GetOther("alertprosthesisbody"));
+			}
+			else
+			{
+				Limb[] connectedLimbs = limb.connectedLimbs;
+				foreach (Limb limb2 in connectedLimbs)
+				{
+					if (limb2.dismembered)
+					{
+						int num = 10;
+						if (limb.body.skills.INT < num && UnityEngine.Random.value > (float)limb.body.skills.INT / (float)num * 0.4f)
+						{
+							limb.body.DoGoreSound();
+							limb.skinHealth -= 8f;
+							limb.muscleHealth -= 5f;
+							limb.pain += 10f;
+							limb.bleedAmount += 2f;
+							PlayerCamera.main.DoAlert(Locale.GetOther("alertprosthesisfail").Replace("<>", num.ToString()));
+						}
+						else
+						{
+							limb2.AttachProsthetic(new Limb.ProstheticInfo
+							{
+								hasProsthetic = true,
+								itemId = "steelprosthesis",
+								forceChange = 0f,
+								armorChange = 0.2f,
+								destroyItem = "scrapmetal",
+								appearancePath = "Sprites/steelprosthesisoverlay",
+								maxHoles = 15,
+								r = 0.5f,
+								g = 0.5f,
+								b = 0.5f
+							});
+							UnityEngine.Object.Destroy(item.gameObject);
+						}
+						return;
+					}
+				}
+				if (limb.isVital)
+				{
+					PlayerCamera.main.DoAlert(Locale.GetOther("alertprosthesisarm"));
+				}
+				else
+				{
+					PlayerCamera.main.DoAlert(Locale.GetOther("alertprosthesisleg"));
+				}
+			}
+		},
+		value = 20,
+		rec = new Recognition(8)
+	});
+	GlobalItems.Add("peo", new ItemInfo
+	{
+		category = "utility",
+		slotRotation = -45f,
+		usable = false,
+		usableOnLimb = true,
+		destroyAtZeroCondition = true,
+		weight = 2.5f,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			if (!limb.isAbdomen && !limb.isVital)
+			{
+				PlayerCamera.main.DoAlert(Locale.GetOther("alertprosthesisbody"));
+			}
+			else
+			{
+				Limb[] connectedLimbs = limb.connectedLimbs;
+				foreach (Limb limb2 in connectedLimbs)
+				{
+					if (limb2.dismembered)
+					{
+						int num = 14;
+						if (limb.body.skills.INT < num && UnityEngine.Random.value > (float)limb.body.skills.INT / (float)num * 0.4f)
+						{
+							limb.body.DoGoreSound();
+							limb.skinHealth -= 8f;
+							limb.muscleHealth -= 5f;
+							limb.pain += 10f;
+							limb.bleedAmount += 2f;
+							PlayerCamera.main.DoAlert(Locale.GetOther("alertprosthesisfail").Replace("<>", num.ToString()));
+						}
+						else
+						{
+							limb2.AttachProsthetic(new Limb.ProstheticInfo
+							{
+								hasProsthetic = true,
+								itemId = "peo",
+								forceChange = 0.25f,
+								armorChange = 0.6f,
+								destroyItem = "titaniumsheet",
+								appearancePath = "Sprites/peooverlay",
+								maxHoles = 20,
+								r = 0.361f,
+								g = 0.729f,
+								b = 0.729f
+							});
+							UnityEngine.Object.Destroy(item.gameObject);
+						}
+						return;
+					}
+				}
+				if (limb.isVital)
+				{
+					PlayerCamera.main.DoAlert(Locale.GetOther("alertprosthesisarm"));
+				}
+				else
+				{
+					PlayerCamera.main.DoAlert(Locale.GetOther("alertprosthesisleg"));
+				}
+			}
+		},
+		value = 35,
+		rec = new Recognition(9)
 	});
 	GlobalItems.Add("morphine", new LiquidItemInfo
 	{
@@ -494,10 +682,10 @@ public static void SetupItems()
 			new LiquidStack("morphine", 100f)
 		},
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			WaterContainerItem wat = item.GetComponent<WaterContainerItem>();
-			MinigameBase.main.StartMinigame(new SyringeMinigame(delegate(float mult)
+			MinigameBase.main.StartMinigame(new SyringeMinigame((float mult) =>
 			{
 				wat.Inject(limb, mult * 100f);
 			}, limb, wat.AverageColor()), item);
@@ -519,10 +707,10 @@ public static void SetupItems()
 		capacity = 100f,
 		defaultContents = new List<LiquidStack>(),
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			WaterContainerItem wat = item.GetComponent<WaterContainerItem>();
-			MinigameBase.main.StartMinigame(new SyringeMinigame(delegate(float mult)
+			MinigameBase.main.StartMinigame(new SyringeMinigame((float mult) =>
 			{
 				wat.Inject(limb, mult * 100f);
 			}, limb, wat.AverageColor()), item);
@@ -546,30 +734,36 @@ public static void SetupItems()
 			new LiquidStack("lrdserum", 50f)
 		},
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			WaterContainerItem component = item.GetComponent<WaterContainerItem>();
-			WoundView.view.AddImageToLimb(limb, Resources.Load<Sprite>("Special/injectionWound"), flip: false);
-			Sound.Play("syringe", limb.body.transform.position);
-			if (component.AmountOf("lrdserum") >= 24f)
+			if (!limb.prostheticInfo.hasProsthetic)
 			{
-				component.Drain(component.CalculateDrainSingleLiquid("lrdserum", 25f));
-				limb.muscleHealth += 50f;
-				limb.body.caffeinated += 60f;
-				limb.infectionAmount -= 10f * limb.infectionSpeedMult;
-				limb.SetDisinfect(400f);
-				limb.body.adrenaline += 60f;
-				limb.body.venomTotal = Mathf.MoveTowards(limb.body.venomTotal, 0f, 12f);
-				Limb[] connectedLimbs = limb.connectedLimbs;
-				foreach (Limb limb2 in connectedLimbs)
+				WaterContainerItem component = item.GetComponent<WaterContainerItem>();
+				WoundView.view.AddImageToLimb(limb, Resources.Load<Sprite>("Special/injectionWound"), flip: false);
+				Sound.Play("syringe", limb.body.transform.position);
+				if (component.AmountOf("lrdserum") >= 24f)
 				{
-					limb2.muscleHealth += 40f;
-					limb2.infectionAmount -= 5f * limb2.infectionSpeedMult;
-					limb2.SetDisinfect(300f);
-				}
-				if (limb == limb.body.limbs[1])
-				{
-					limb.body.internalBleeding *= 0.75f;
+					component.Drain(component.CalculateDrainSingleLiquid("lrdserum", 25f));
+					limb.muscleHealth += 50f;
+					limb.body.caffeinated += 60f;
+					limb.infectionAmount -= 10f * limb.infectionSpeedMult;
+					limb.SetDisinfect(400f);
+					limb.body.adrenaline += 60f;
+					limb.body.venomTotal = Mathf.MoveTowards(limb.body.venomTotal, 0f, 12f);
+					Limb[] connectedLimbs = limb.connectedLimbs;
+					foreach (Limb limb2 in connectedLimbs)
+					{
+						if (!limb2.prostheticInfo.hasProsthetic)
+						{
+							limb2.muscleHealth += 40f;
+							limb2.infectionAmount -= 5f * limb2.infectionSpeedMult;
+							limb2.SetDisinfect(300f);
+						}
+					}
+					if (limb == limb.body.limbs[1])
+					{
+						limb.body.internalBleeding *= 0.75f;
+					}
 				}
 			}
 		},
@@ -593,33 +787,39 @@ public static void SetupItems()
 			new LiquidStack("lrdserum", 75f)
 		},
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			WaterContainerItem component = item.GetComponent<WaterContainerItem>();
-			WoundView.view.AddImageToLimb(limb, Resources.Load<Sprite>("Special/injectionWound"), flip: false);
-			Sound.Play("syringe", limb.body.transform.position);
-			if (component.AmountOf("lrdserum") >= 24f)
+			if (!limb.prostheticInfo.hasProsthetic)
 			{
-				component.Drain(component.CalculateDrainSingleLiquid("lrdserum", 25f));
-				limb.muscleHealth += 50f;
-				limb.infectionAmount -= 10f * limb.infectionSpeedMult;
-				limb.SetDisinfect(600f);
-				limb.body.caffeinated += 60f;
-				limb.body.adrenaline += 90f;
-				limb.bleedAmount *= 0.7f;
-				limb.body.GetOrAddComponent<Painkillers>().opiateAmount += 10f;
-				limb.body.venomTotal = Mathf.MoveTowards(limb.body.venomTotal, 0f, 12f);
-				Limb[] connectedLimbs = limb.connectedLimbs;
-				foreach (Limb limb2 in connectedLimbs)
+				WaterContainerItem component = item.GetComponent<WaterContainerItem>();
+				WoundView.view.AddImageToLimb(limb, Resources.Load<Sprite>("Special/injectionWound"), flip: false);
+				Sound.Play("syringe", limb.body.transform.position);
+				if (component.AmountOf("lrdserum") >= 24f)
 				{
-					limb2.muscleHealth += 40f;
-					limb2.infectionAmount -= 5f * limb2.infectionSpeedMult;
-					limb2.SetDisinfect(300f);
-					limb.bleedAmount *= 0.85f;
-				}
-				if (limb == limb.body.limbs[1])
-				{
-					limb.body.internalBleeding *= 0.45f;
+					component.Drain(component.CalculateDrainSingleLiquid("lrdserum", 25f));
+					limb.muscleHealth += 50f;
+					limb.infectionAmount -= 10f * limb.infectionSpeedMult;
+					limb.SetDisinfect(600f);
+					limb.body.caffeinated += 60f;
+					limb.body.adrenaline += 90f;
+					limb.bleedAmount *= 0.7f;
+					limb.body.GetOrAddComponent<Painkillers>().opiateAmount += 10f;
+					limb.body.venomTotal = Mathf.MoveTowards(limb.body.venomTotal, 0f, 12f);
+					Limb[] connectedLimbs = limb.connectedLimbs;
+					foreach (Limb limb2 in connectedLimbs)
+					{
+						if (!limb2.prostheticInfo.hasProsthetic)
+						{
+							limb2.muscleHealth += 40f;
+							limb2.infectionAmount -= 5f * limb2.infectionSpeedMult;
+							limb2.SetDisinfect(300f);
+							limb2.bleedAmount *= 0.85f;
+						}
+					}
+					if (limb == limb.body.limbs[1])
+					{
+						limb.body.internalBleeding *= 0.45f;
+					}
 				}
 			}
 		},
@@ -644,10 +844,10 @@ public static void SetupItems()
 			new LiquidStack("opium", 100f)
 		},
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			WaterContainerItem wat = item.GetComponent<WaterContainerItem>();
-			MinigameBase.main.StartMinigame(new SyringeMinigame(delegate(float mult)
+			MinigameBase.main.StartMinigame(new SyringeMinigame((float mult) =>
 			{
 				wat.Inject(limb, mult * 100f);
 			}, limb, wat.AverageColor()), item);
@@ -674,10 +874,10 @@ public static void SetupItems()
 			new LiquidStack("water", 50f)
 		},
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			WaterContainerItem wat = item.GetComponent<WaterContainerItem>();
-			MinigameBase.main.StartMinigame(new SyringeMinigame(delegate(float mult)
+			MinigameBase.main.StartMinigame(new SyringeMinigame((float mult) =>
 			{
 				wat.Inject(limb, mult * 150f);
 			}, limb, wat.AverageColor()), item);
@@ -702,10 +902,10 @@ public static void SetupItems()
 			new LiquidStack("naloxone", 100f)
 		},
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			WaterContainerItem wat = item.GetComponent<WaterContainerItem>();
-			MinigameBase.main.StartMinigame(new SyringeMinigame(delegate(float mult)
+			MinigameBase.main.StartMinigame(new SyringeMinigame((float mult) =>
 			{
 				wat.Inject(limb, mult * 100f);
 			}, limb, wat.AverageColor()), item);
@@ -728,7 +928,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("naltrexone", 100f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body, 20f, "pills");
 		},
@@ -750,7 +950,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("sodiumnitroprusside", 100f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body, 50f);
 		},
@@ -772,7 +972,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("vasopressin", 100f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body, 50f);
 		},
@@ -794,7 +994,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("amiodarone", 100f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body, 50f);
 		},
@@ -820,10 +1020,10 @@ public static void SetupItems()
 			new LiquidStack("fentanyl", 10f)
 		},
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			WaterContainerItem wat = item.GetComponent<WaterContainerItem>();
-			MinigameBase.main.StartMinigame(new SyringeMinigame(delegate(float mult)
+			MinigameBase.main.StartMinigame(new SyringeMinigame((float mult) =>
 			{
 				wat.Inject(limb, mult * 100f);
 			}, limb, wat.AverageColor()), item);
@@ -849,10 +1049,10 @@ public static void SetupItems()
 			new LiquidStack("ceftriaxone", 100f)
 		},
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			WaterContainerItem wat = item.GetComponent<WaterContainerItem>();
-			MinigameBase.main.StartMinigame(new SyringeMinigame(delegate(float mult)
+			MinigameBase.main.StartMinigame(new SyringeMinigame((float mult) =>
 			{
 				wat.Inject(limb, mult * 100f);
 			}, limb, wat.AverageColor()), item);
@@ -875,7 +1075,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("painkillers", 100f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body, 10f, "pills");
 		},
@@ -899,7 +1099,7 @@ public static void SetupItems()
 			new LiquidStack("keratinbooster", 100f)
 		},
 		capacity = 100f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body, 50f);
 		},
@@ -922,7 +1122,7 @@ public static void SetupItems()
 			new LiquidStack("braingrow", 100f)
 		},
 		capacity = 100f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body, 20f, "pills");
 		},
@@ -940,7 +1140,7 @@ public static void SetupItems()
 		combineable = true,
 		weight = 0.5f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (item.condition > 0f)
 			{
@@ -957,9 +1157,12 @@ public static void SetupItems()
 					body.RemoveEye();
 					body.RemoveEye();
 					Limb[] limbs = body.limbs;
-					for (int i = 0; i < limbs.Length; i++)
+					foreach (Limb limb in limbs)
 					{
-						limbs[i].muscleHealth *= 0.2f;
+						if (!limb.prostheticInfo.hasProsthetic)
+						{
+							limb.muscleHealth *= 0.2f;
+						}
 					}
 				}
 				body.usedNeuralBooster = true;
@@ -983,6 +1186,7 @@ public static void SetupItems()
 				body.caffeinated += 600f;
 				Sound.Play("pills", body.transform.position);
 				item.condition = 0f;
+				SteamManager.TryUnlockAchievement("NEURALENHANCEMENT");
 			}
 		},
 		value = 50,
@@ -1014,7 +1218,7 @@ public static void SetupItems()
 		usableOnLimb = true,
 		destroyAtZeroCondition = false,
 		weight = 1f,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			float num = 0.02f;
 			if (item.battery.GetCharge() > num * 100f)
@@ -1034,7 +1238,7 @@ public static void SetupItems()
 		usableOnLimb = true,
 		destroyAtZeroCondition = false,
 		weight = 1f,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			if (item.battery.hasCharge)
 			{
@@ -1044,6 +1248,51 @@ public static void SetupItems()
 		value = 20,
 		tags = "medicine",
 		rec = new Recognition(8)
+	});
+	GlobalItems.Add("minifleshrebuilder", new ItemInfo
+	{
+		category = "utility",
+		slotRotation = 0f,
+		usable = false,
+		usableOnLimb = true,
+		destroyAtZeroCondition = true,
+		weight = 1f,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			if (item.container.GetActualItemCount() >= 3 && limb.isHead)
+			{
+				foreach (Transform item in item.transform)
+				{
+					if (item.TryGetComponent<Item>(out var component))
+					{
+						component.condition = 0f;
+					}
+				}
+				limb.body.DoGoreSound();
+				if (limb.body.bothEyesGone)
+				{
+					limb.body.bothEyesGone = false;
+				}
+				else if (limb.body.disfigured)
+				{
+					limb.body.disfigured = false;
+				}
+				else if (limb.body.eyeGone)
+				{
+					limb.body.eyeGone = false;
+				}
+				else
+				{
+					limb.muscleHealth = 100f;
+					limb.skinHealth = 100f;
+					limb.infected = true;
+					limb.infectionAmount = 50f;
+				}
+			}
+		},
+		value = 25,
+		tags = "medicine",
+		rec = new Recognition(10)
 	});
 	GlobalItems.Add("antidepressants", new LiquidItemInfo
 	{
@@ -1061,7 +1310,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("antidepressants", 140f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body, 20f, "pills");
 		},
@@ -1084,7 +1333,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("antibiotics", 100f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body, 20f, "pills");
 		},
@@ -1108,7 +1357,7 @@ public static void SetupItems()
 			new LiquidStack("mindwipe", 30f),
 			new LiquidStack("morphine", 30f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			WaterContainerItem component = item.GetComponent<WaterContainerItem>();
 			if (component.HasLiquid("mindwipe") && body.totalHappiness > -50f && body.brainHealth > 90f && body.strokeAmount < 5f)
@@ -1140,7 +1389,7 @@ public static void SetupItems()
 		},
 		capacity = 100f,
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			Sound.Play("syringe", limb.body.transform.position);
 			item.GetComponent<WaterContainerItem>().Inject(limb, 50f);
@@ -1164,7 +1413,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("antirad", 100f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body, 20f, "pills");
 		},
@@ -1187,7 +1436,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("sleepingpills", 25f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body, 5f, "pills");
 		},
@@ -1203,7 +1452,7 @@ public static void SetupItems()
 		usableOnLimb = false,
 		destroyAtZeroCondition = true,
 		weight = 1.2f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.condition = 0f;
 			int slot = body.SlotOf(item);
@@ -1223,7 +1472,7 @@ public static void SetupItems()
 		usableOnLimb = true,
 		destroyAtZeroCondition = true,
 		weight = 0.9f,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			item.condition = 0f;
 			if (limb.infected)
@@ -1233,7 +1482,8 @@ public static void SetupItems()
 			}
 		},
 		value = 1,
-		rec = new Recognition(0)
+		rec = new Recognition(0),
+		untradeable = true
 	});
 	GlobalItems.Add("splint", new ItemInfo
 	{
@@ -1243,7 +1493,7 @@ public static void SetupItems()
 		usableOnLimb = true,
 		destroyAtZeroCondition = true,
 		weight = 1f,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			if (!limb.isHead && !limb.isVital && !limb.GetComponent<SplintLimb>())
 			{
@@ -1268,7 +1518,7 @@ public static void SetupItems()
 		usableOnLimb = true,
 		destroyAtZeroCondition = true,
 		weight = 1f,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			if (!limb.isHead && !limb.isVital && !limb.GetComponent<SplintLimb>())
 			{
@@ -1300,10 +1550,13 @@ public static void SetupItems()
 			new LiquidStack("procoagulant", 100f)
 		},
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			Sound.Play("syringe", limb.body.transform.position);
-			item.GetComponent<WaterContainerItem>().Inject(limb, 33.334f);
+			if (!limb.prostheticInfo.hasProsthetic)
+			{
+				Sound.Play("syringe", limb.body.transform.position);
+				item.GetComponent<WaterContainerItem>().Inject(limb, 33.334f);
+			}
 		},
 		value = 1,
 		tags = "dressing,medicine",
@@ -1326,10 +1579,13 @@ public static void SetupItems()
 			new LiquidStack("oxyline", 25f)
 		},
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			Sound.Play("syringe", limb.body.transform.position);
-			item.GetComponent<WaterContainerItem>().Inject(limb);
+			if (!limb.prostheticInfo.hasProsthetic)
+			{
+				Sound.Play("syringe", limb.body.transform.position);
+				item.GetComponent<WaterContainerItem>().Inject(limb);
+			}
 		},
 		value = 10,
 		tags = "medicine",
@@ -1344,9 +1600,9 @@ public static void SetupItems()
 		combineable = true,
 		weight = 0.5f,
 		scaleWeightWithCondition = true,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			if (item.condition > 0f)
+			if (!limb.prostheticInfo.hasProsthetic && item.condition > 0f)
 			{
 				item.condition -= 0.34f;
 				limb.body.bloodViscosity += 10f;
@@ -1366,7 +1622,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = false,
 		weight = 0.3f,
 		rotSpeed = -0.4f,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			if (item.condition > 0.99f && limb == limb.body.limbs[1])
 			{
@@ -1389,12 +1645,12 @@ public static void SetupItems()
 		destroyAtZeroCondition = false,
 		weight = 0.9f,
 		rotSpeed = -0.9f,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			if (item.condition >= 0.5f)
 			{
 				item.condition -= 0.5f;
-				limb.body.temperature -= 1f;
+				limb.body.temperature--;
 				ChilledLimb orAddComponent = limb.gameObject.GetOrAddComponent<ChilledLimb>();
 				orAddComponent.timeLeft = 150f;
 				orAddComponent.maxTime = 150f;
@@ -1412,7 +1668,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = false,
 		weight = 0.5f,
 		rotSpeed = -0.52f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (item.condition > 0.1f)
 			{
@@ -1452,7 +1708,7 @@ public static void SetupItems()
 		usableOnLimb = true,
 		destroyAtZeroCondition = true,
 		weight = 0.1f,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			if (limb.hasShrapnel)
 			{
@@ -1473,6 +1729,7 @@ public static void SetupItems()
 		combineable = true,
 		weight = 0.15f,
 		value = 16,
+		tags = "belttol",
 		rec = new Recognition(8)
 	});
 	GlobalItems.Add("streptokinase", new LiquidItemInfo
@@ -1490,10 +1747,13 @@ public static void SetupItems()
 			new LiquidStack("streptokinase", 100f)
 		},
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			Sound.Play("syringe", limb.body.transform.position);
-			item.GetComponent<WaterContainerItem>().Inject(limb, 33.334f);
+			if (!limb.prostheticInfo.hasProsthetic)
+			{
+				Sound.Play("syringe", limb.body.transform.position);
+				item.GetComponent<WaterContainerItem>().Inject(limb, 33.334f);
+			}
 		},
 		value = 1,
 		tags = "medicine",
@@ -1514,13 +1774,16 @@ public static void SetupItems()
 		{
 			new LiquidStack("blood", 750f)
 		},
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			WoundView.view.AddImageToLimb(limb, Resources.Load<Sprite>("Special/injectionWound"), flip: false);
-			item.GetComponent<WaterContainerItem>().Inject(limb, 375f);
-			Sound.Play("syringe", limb.body.transform.position);
+			if (!limb.prostheticInfo.hasProsthetic)
+			{
+				WoundView.view.AddImageToLimb(limb, Resources.Load<Sprite>("Special/injectionWound"), flip: false);
+				item.GetComponent<WaterContainerItem>().Inject(limb, 375f);
+				Sound.Play("syringe", limb.body.transform.position);
+			}
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			DrawBlood(item.GetComponent<WaterContainerItem>(), body.limbs[1]);
 		},
@@ -1538,17 +1801,19 @@ public static void SetupItems()
 		weight = 0.3f,
 		decayMinutes = 30f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			item.condition -= 1f;
+			item.condition--;
 			body.Drink(7.5f);
-			body.Eat(7f, 1f);
+			body.Eat(7f, 1f, 1);
 			body.sicknessAmount += 15f;
-			body.happiness -= 1f;
+			body.happiness--;
 			body.talker.EatMediocre();
 			Sound.Play("eatFlesh", body.transform.position);
 		},
-		value = 3
+		value = 3,
+		tags = "material",
+		untradeable = true
 	});
 	GlobalItems.Add("venomgland", new ItemInfo
 	{
@@ -1560,17 +1825,18 @@ public static void SetupItems()
 		weight = 0.1f,
 		decayMinutes = 60f,
 		scaleWeightWithCondition = false,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			item.condition -= 1f;
+			item.condition--;
 			body.Drink(2f);
-			body.Eat(2f, 0.2f);
+			body.Eat(2f, 0.2f, 1);
 			body.sicknessAmount += 15f;
 			body.happiness -= 3f;
 			body.talker.EatBad();
 			body.venomTotal += 30f;
 			Sound.Play("eatFlesh", body.transform.position);
 		},
+		tags = "material",
 		value = 3
 	});
 	GlobalItems.Add("bunchunk", new ItemInfo
@@ -1584,14 +1850,14 @@ public static void SetupItems()
 		weight = 0.3f,
 		decayMinutes = 120f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			item.condition -= 1f;
+			item.condition--;
 			body.sicknessAmount += 10f;
 			body.septicShock += 15f;
 			body.internalBleeding *= 0.85f;
 			body.bloodViscosity += 10f;
-			body.happiness -= 1f;
+			body.happiness--;
 			body.talker.EatMediocre();
 			Sound.Play("eatFlesh", body.transform.position);
 		},
@@ -1614,15 +1880,15 @@ public static void SetupItems()
 			new LiquidStack("saline", 750f)
 		},
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			WaterContainerItem wat = item.GetComponent<WaterContainerItem>();
-			MinigameBase.main.StartMinigame(new SyringeMinigame(delegate(float mult)
+			MinigameBase.main.StartMinigame(new SyringeMinigame((float mult) =>
 			{
 				wat.Inject(limb, mult * 80f);
 			}, limb, wat.AverageColor()), item);
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -1646,15 +1912,15 @@ public static void SetupItems()
 			new LiquidStack("ringersolution", 700f)
 		},
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			WaterContainerItem wat = item.GetComponent<WaterContainerItem>();
-			MinigameBase.main.StartMinigame(new SyringeMinigame(delegate(float mult)
+			MinigameBase.main.StartMinigame(new SyringeMinigame((float mult) =>
 			{
 				wat.Inject(limb, mult * 80f);
 			}, limb, wat.AverageColor()), item);
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -1677,13 +1943,16 @@ public static void SetupItems()
 		{
 			new LiquidStack("redblood", 750f)
 		},
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			WoundView.view.AddImageToLimb(limb, Resources.Load<Sprite>("Special/injectionWound"), flip: false);
-			item.GetComponent<WaterContainerItem>().Inject(limb, 375f);
-			Sound.Play("syringe", limb.body.transform.position);
+			if (!limb.prostheticInfo.hasProsthetic)
+			{
+				WoundView.view.AddImageToLimb(limb, Resources.Load<Sprite>("Special/injectionWound"), flip: false);
+				item.GetComponent<WaterContainerItem>().Inject(limb, 375f);
+				Sound.Play("syringe", limb.body.transform.position);
+			}
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			DrawBlood(item.GetComponent<WaterContainerItem>(), body.limbs[1]);
 		},
@@ -1852,7 +2121,7 @@ public static void SetupItems()
 			new LiquidStack("disinfectant", 200f)
 		},
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			WaterContainerItem component = item.GetComponent<WaterContainerItem>();
 			Sound.Play("spray", limb.transform.position);
@@ -1875,7 +2144,7 @@ public static void SetupItems()
 		capacity = 200f,
 		defaultContents = new List<LiquidStack>(),
 		autoFill = false,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			WaterContainerItem component = item.GetComponent<WaterContainerItem>();
 			Sound.Play("spray", limb.transform.position);
@@ -1891,12 +2160,11 @@ public static void SetupItems()
 		slotRotation = 0f,
 		usable = true,
 		usableWithLMB = true,
-		usableOnLimb = false,
 		destroyAtZeroCondition = true,
 		combineable = true,
 		weight = 1f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.canPlaceBlock && !(item.condition < 0.24f))
 			{
@@ -1919,9 +2187,25 @@ public static void SetupItems()
 				}
 			}
 		},
+		usableOnLimb = true,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			TryProsthesisRepair(item, limb, 16, "steelprosthesis");
+		},
 		value = 5,
-		tags = "placeable",
+		tags = "placeable,material",
 		rec = new Recognition(0)
+	});
+	GlobalItems.Add("cryogeniccore", new ItemInfo
+	{
+		category = "custom",
+		slotRotation = 0f,
+		usable = false,
+		usableOnLimb = false,
+		destroyAtZeroCondition = true,
+		weight = 0.8f,
+		value = 25,
+		rec = new Recognition(14)
 	});
 	GlobalItems.Add("climbingrope", new ItemInfo
 	{
@@ -1934,7 +2218,7 @@ public static void SetupItems()
 		combineable = true,
 		weight = 0.6f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.canPlaceBlock)
 			{
@@ -1975,7 +2259,7 @@ public static void SetupItems()
 		combineable = true,
 		weight = 2f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.canPlaceBlock)
 			{
@@ -2125,9 +2409,9 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.75f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(3.5f, 0.1f);
+			body.Eat(3.5f, 0.1f, 2);
 			body.Drink(5f);
 			body.happiness += 0.5f;
 			item.condition -= 0.5f;
@@ -2141,7 +2425,8 @@ public static void SetupItems()
 			new CraftingQuality("produce")
 		},
 		value = 1,
-		rec = new Recognition(3)
+		rec = new Recognition(3),
+		untradeable = true
 	});
 	GlobalItems.Add("bread", new ItemInfo
 	{
@@ -2153,10 +2438,10 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.75f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			body.Drink(2f);
-			body.Eat(9f, 0.5f);
+			body.Eat(9f, 0.5f, 0);
 			item.condition -= 0.34f;
 			Sound.Play("eatCrunch", body.transform.position);
 		},
@@ -2174,9 +2459,9 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 1.8f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(8f, 1.25f);
+			body.Eat(8f, 1.25f, 0);
 			body.happiness += 0.8f;
 			body.talker.EatGood();
 			item.condition -= 0.1f;
@@ -2196,9 +2481,9 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.8f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(2.5f, 0.05f);
+			body.Eat(2.5f, 0.05f, 2);
 			body.Drink(3.5f);
 			body.temperature -= 2.5f;
 			body.snowAmount += 20f;
@@ -2210,7 +2495,8 @@ public static void SetupItems()
 		},
 		tags = "cangetwet",
 		value = 1,
-		rec = new Recognition(9)
+		rec = new Recognition(9),
+		untradeable = true
 	});
 	GlobalItems.Add("popfruit", new ItemInfo
 	{
@@ -2222,9 +2508,9 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.8f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(4f, 0.05f);
+			body.Eat(4f, 0.05f, 2);
 			body.Drink(2.5f);
 			body.happiness += 0.35f;
 			body.radiationSickness += UnityEngine.Random.Range(-7.5f, 7.5f);
@@ -2232,7 +2518,6 @@ public static void SetupItems()
 			item.GetComponent<SpriteRenderer>().sprite = Resources.Load<Sprite>("geigefruitbit");
 			Sound.Play("eatCrunch", body.transform.position);
 			body.talker.EatGood();
-			WorldGeneration.world.WorldToBlockPos(item.transform.position);
 		},
 		tags = "cangetwet",
 		qualities = new List<CraftingQuality>
@@ -2241,6 +2526,44 @@ public static void SetupItems()
 		},
 		value = 2,
 		rec = new Recognition(8)
+	});
+	GlobalItems.Add("spicevineleaf", new ItemInfo
+	{
+		category = "custom",
+		slotRotation = 45f,
+		usable = true,
+		usableOnLimb = true,
+		destroyAtZeroCondition = true,
+		weight = 0.2f,
+		scaleWeightWithCondition = false,
+		useAction = (Body body, Item item) =>
+		{
+			body.Eat(7f, 0.05f, 2);
+			body.thirst -= 1.5f;
+			body.happiness += 0.2f;
+			body.temperature++;
+			body.limbs[0].pain += 30f;
+			body.Scream();
+			item.condition = 0f;
+			Sound.Play("eatCrunch", body.transform.position);
+		},
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			if (item.condition > 0f)
+			{
+				item.condition = 0f;
+				limb.skinHealAmount += 30f;
+				limb.pain += 20f;
+				limb.SetDisinfect(120f);
+				Sound.Play("splint", limb.transform.position);
+			}
+		},
+		qualities = new List<CraftingQuality>
+		{
+			new CraftingQuality("foliage")
+		},
+		value = 2,
+		rec = new Recognition(9)
 	});
 	GlobalItems.Add("helluce", new ItemInfo
 	{
@@ -2252,8 +2575,9 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.1f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
+			body.Eat(1f, 0.1f);
 			body.temperature += 2f;
 			body.sicknessAmount -= 11f;
 			body.hearingLoss -= 8f;
@@ -2275,7 +2599,7 @@ public static void SetupItems()
 		decayMinutes = 20f,
 		destroyAtZeroCondition = true,
 		weight = 0.1f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			body.Drink(4.5f);
 			if (UnityEngine.Random.value < 0.5f)
@@ -2286,11 +2610,11 @@ public static void SetupItems()
 			item.condition -= 0.34f;
 			Sound.Play("eatFlesh", body.transform.position);
 		},
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			if (item.condition > 0f)
 			{
-				item.condition -= 1f;
+				item.condition--;
 				limb.bandageSlowAmount += 8f;
 				limb.pain *= 0.1f;
 				limb.body.adrenaline += 50f;
@@ -2302,7 +2626,7 @@ public static void SetupItems()
 		value = 2,
 		rec = new Recognition(10)
 	});
-	GlobalItems.Add("xalorissponge", new ItemInfo
+	GlobalItems.Add("heatfernsponge", new ItemInfo
 	{
 		category = "custom",
 		slotRotation = 45f,
@@ -2311,15 +2635,15 @@ public static void SetupItems()
 		decayMinutes = 15f,
 		destroyAtZeroCondition = true,
 		weight = 0.25f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.condition = 0f;
 			body.septicShock += 5f;
-			body.Eat(8f, 0.15f);
+			body.Eat(8f, 0.15f, 2);
 			body.sicknessAmount += 2f;
 			Sound.Play("eatFlesh", body.transform.position);
 		},
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			if (item.condition > 0f)
 			{
@@ -2333,7 +2657,8 @@ public static void SetupItems()
 		},
 		tags = "cangetwet",
 		value = 4,
-		rec = new Recognition(12)
+		rec = new Recognition(12),
+		untradeable = true
 	});
 	GlobalItems.Add("stonefruitclosed", new ItemInfo
 	{
@@ -2345,7 +2670,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 1.25f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.stamina > 30f && !body.disfigured)
 			{
@@ -2374,11 +2699,11 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 1.25f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(8f, 0.3f);
+			body.Eat(8f, 0.3f, 2);
 			body.thirst -= 5f;
-			item.condition -= 1f;
+			item.condition--;
 			Sound.Play("eatFlesh", body.transform.position);
 		},
 		tags = "cangetwet",
@@ -2387,7 +2712,8 @@ public static void SetupItems()
 			new CraftingQuality("produce")
 		},
 		value = 1,
-		rec = new Recognition(6)
+		rec = new Recognition(6),
+		untradeable = true
 	});
 	GlobalItems.Add("banana", new ItemInfo
 	{
@@ -2399,12 +2725,12 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.5f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(9f, 0.1f);
+			body.Eat(9f, 0.1f, 2);
 			body.Drink(4f);
-			body.happiness += 1f;
-			body.radiationSickness += 1f;
+			body.happiness++;
+			body.radiationSickness++;
 			item.condition -= 0.5f;
 			item.GetComponent<SpriteRenderer>().sprite = Resources.Load<Sprite>("bananabitten");
 			Sound.Play("eatFlesh", body.transform.position);
@@ -2428,11 +2754,14 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.7f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(18f, 0f);
+			body.Eat(18f, 0f, 2);
 			body.Drink(2f);
-			body.sicknessAmount += 3f;
+			if (body.charType != 1)
+			{
+				body.sicknessAmount += 3f;
+			}
 			item.condition -= 0.5f;
 			Sound.Play("eatFlesh", body.transform.position);
 		},
@@ -2450,9 +2779,9 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 1.5f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(14f, 1.2f);
+			body.Eat(14f, 1.2f, 1);
 			body.happiness += 1.5f;
 			item.condition -= 0.334f;
 			Sound.Play("eatFlesh", body.transform.position);
@@ -2476,9 +2805,9 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.8f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(10f, 1.2f);
+			body.Eat(10f, 1.2f, 0);
 			body.happiness += 1.25f;
 			body.sicknessAmount += 1.5f;
 			item.condition -= 0.251f;
@@ -2499,9 +2828,9 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 1.2f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(12f, 1.2f);
+			body.Eat(12f, 1.2f, 1);
 			body.happiness += 1.5f;
 			item.condition -= 0.334f;
 			Sound.Play("eatFlesh", body.transform.position);
@@ -2526,9 +2855,9 @@ public static void SetupItems()
 		combineable = true,
 		weight = 2.5f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(10f, 2f);
+			body.Eat(10f, 2f, 1);
 			body.happiness += 1.5f;
 			item.condition -= 0.21f;
 			Sound.Play("eatFlesh", body.transform.position);
@@ -2558,7 +2887,8 @@ public static void SetupItems()
 		decayInfo = 5,
 		destroyAtZeroCondition = true,
 		weight = 1f,
-		value = 4
+		value = 4,
+		untradeable = true
 	});
 	GlobalItems.Add("popcorn", new ItemInfo
 	{
@@ -2570,10 +2900,10 @@ public static void SetupItems()
 		combineable = true,
 		weight = 1f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(9f, 2f);
-			body.happiness += 1f;
+			body.Eat(9f, 2f, 0);
+			body.happiness++;
 			item.condition -= 0.21f;
 			Sound.Play("eatCrunch", body.transform.position);
 			body.talker.EatGood();
@@ -2598,7 +2928,8 @@ public static void SetupItems()
 		decayInfo = 5,
 		destroyAtZeroCondition = true,
 		weight = 0.2f,
-		value = 4
+		value = 4,
+		untradeable = true
 	});
 	GlobalItems.Add("steak", new ItemInfo
 	{
@@ -2610,9 +2941,9 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 1.5f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(15f, 1.6f);
+			body.Eat(15f, 1.6f, 1);
 			body.happiness += 2f;
 			item.condition -= 0.334f;
 			Sound.Play("eatFlesh", body.transform.position);
@@ -2636,9 +2967,9 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 1f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(12f, 1.35f);
+			body.Eat(12f, 1.35f, 1);
 			item.condition -= 0.25f;
 			Sound.Play("eatFlesh", body.transform.position);
 		},
@@ -2661,9 +2992,9 @@ public static void SetupItems()
 		combineable = true,
 		weight = 1.2f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(3f, 0.7f);
+			body.Eat(3f, 0.7f, 0);
 			body.sicknessAmount += 3f;
 			body.happiness += 0.85f;
 			item.condition -= 0.1f;
@@ -2685,9 +3016,9 @@ public static void SetupItems()
 		combineable = true,
 		weight = 0.8f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(3f, 0.9f);
+			body.Eat(3f, 0.9f, 0);
 			body.sicknessAmount += 3f;
 			body.happiness += 0.7f;
 			item.condition -= 0.1f;
@@ -2709,9 +3040,9 @@ public static void SetupItems()
 		combineable = true,
 		weight = 1.4f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(6f, 0.45f);
+			body.Eat(6f, 0.45f, 0);
 			body.thirst -= 2.5f;
 			item.condition -= 0.2f;
 			Sound.Play("eatCrunch", body.transform.position);
@@ -2731,9 +3062,9 @@ public static void SetupItems()
 		combineable = true,
 		weight = 1.5f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(6f, 0.4f);
+			body.Eat(6f, 0.4f, 0);
 			item.condition -= 0.2f;
 			Sound.Play("eatFlesh", body.transform.position);
 		},
@@ -2752,11 +3083,11 @@ public static void SetupItems()
 		combineable = true,
 		weight = 0.1f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(1f, 0.7f);
+			body.Eat(1f, 0.7f, 0);
 			body.sicknessAmount += 3f;
-			body.happiness += 1f;
+			body.happiness++;
 			item.condition -= 0.2f;
 			Sound.Play("eatCrunch", body.transform.position);
 			body.talker.EatGood();
@@ -2776,9 +3107,9 @@ public static void SetupItems()
 		onlyHoldInHands = true,
 		weight = 3f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(14f, 1.2f);
+			body.Eat(14f, 1.2f, 1);
 			body.happiness -= 0.1f;
 			item.condition -= 0.2f;
 			Sound.Play("eatFlesh", body.transform.position);
@@ -2801,11 +3132,11 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.1f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(6f, 0.8f);
+			body.Eat(6f, 0.8f, 0);
 			body.happiness += 2.5f;
-			item.condition -= 1f;
+			item.condition--;
 			body.sicknessAmount += 5f;
 			body.talker.EatGood();
 			Sound.Play("eatCrunch", body.transform.position);
@@ -2824,9 +3155,9 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.25f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(7f, 0.8f);
+			body.Eat(7f, 0.8f, 0);
 			body.happiness += 2.5f;
 			item.condition -= 0.34f;
 			body.sicknessAmount += 20f;
@@ -2847,12 +3178,12 @@ public static void SetupItems()
 		destroyAtZeroCondition = false,
 		weight = 0.5f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (item.condition > 0f)
 			{
-				body.Eat(12f, 0.5f);
-				body.happiness += 1f;
+				body.Eat(12f, 0.5f, 1);
+				body.happiness++;
 				item.condition -= 0.5f;
 				body.sicknessAmount += 2f;
 				body.talker.EatGood();
@@ -2875,7 +3206,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = false,
 		weight = 0.5f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<NonDescriptCan>().Eat(body);
 		},
@@ -2897,7 +3228,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("water", 500f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -2917,12 +3248,13 @@ public static void SetupItems()
 		defaultContents = new List<LiquidStack>(),
 		autoFill = false,
 		onlyHoldInHands = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
 		value = 0,
-		rec = new Recognition(5)
+		rec = new Recognition(5),
+		untradeable = true
 	});
 	GlobalItems.Add("milk", new LiquidItemInfo
 	{
@@ -2939,7 +3271,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("milk", 1000f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -2952,7 +3284,7 @@ public static void SetupItems()
 		slotRotation = -45f,
 		usable = true,
 		usableOnLimb = false,
-		destroyAtZeroCondition = false,
+		destroyAtZeroCondition = true,
 		combineable = true,
 		weight = 1f,
 		scaleWeightWithCondition = true,
@@ -2961,7 +3293,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("cereal", 500f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -2984,7 +3316,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("chocolatemilk", 1000f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -3006,7 +3338,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("ketchup", 300f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -3029,7 +3361,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("water", 3000f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -3050,7 +3382,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("bleach", 1500f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -3072,7 +3404,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("energydrink", 250f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -3094,7 +3426,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("coffee", 250f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -3116,7 +3448,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("soup", 300f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -3138,7 +3470,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("soda", 1000f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -3160,7 +3492,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("applejuice", 800f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -3182,7 +3514,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("lemonade", 750f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -3204,7 +3536,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("icetea", 500f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -3226,7 +3558,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("soda", 250f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -3247,7 +3579,7 @@ public static void SetupItems()
 		{
 			new LiquidStack("alcohol", 400f)
 		},
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -3264,11 +3596,11 @@ public static void SetupItems()
 		decayMinutes = 15f,
 		destroyAtZeroCondition = true,
 		weight = 0.25f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(5f, 0f);
+			body.Eat(5f, 0f, 2);
 			body.happiness -= 2f;
-			item.condition -= 1f;
+			item.condition--;
 			Sound.Play("eatFlesh", body.transform.position);
 			if (UnityEngine.Random.Range(0f, 1f) < 0.66f)
 			{
@@ -3276,12 +3608,43 @@ public static void SetupItems()
 			}
 			body.talker.EatMediocre();
 		},
-		tags = "cangetwet",
+		tags = "cangetwet,material",
 		rec = new Recognition(1),
 		qualities = new List<CraftingQuality>
 		{
 			new CraftingQuality("foliage")
-		}
+		},
+		untradeable = true
+	});
+	GlobalItems.Add("redfoliage", new ItemInfo
+	{
+		category = "unobtainable",
+		slotRotation = 0f,
+		usable = true,
+		usableOnLimb = false,
+		decayMinutes = 15f,
+		destroyAtZeroCondition = true,
+		weight = 0.25f,
+		useAction = (Body body, Item item) =>
+		{
+			body.Eat(5f, 0f, 2);
+			body.happiness -= 2f;
+			item.condition--;
+			Sound.Play("eatFlesh", body.transform.position);
+			if (UnityEngine.Random.Range(0f, 1f) < 0.66f)
+			{
+				body.sicknessAmount += UnityEngine.Random.Range(10f, 30f);
+			}
+			body.talker.EatMediocre();
+		},
+		tags = "cangetwet,material",
+		rec = new Recognition(1),
+		qualities = new List<CraftingQuality>
+		{
+			new CraftingQuality("foliage")
+		},
+		untradeable = true,
+		secret = true
 	});
 	GlobalItems.Add("rope", new ItemInfo
 	{
@@ -3292,6 +3655,7 @@ public static void SetupItems()
 		decayMinutes = 45f,
 		destroyAtZeroCondition = true,
 		weight = 0.25f,
+		tags = "material",
 		rec = new Recognition(1)
 	});
 	GlobalItems.Add("exposedcore", new ItemInfo
@@ -3304,14 +3668,14 @@ public static void SetupItems()
 		destroyAtZeroCondition = false,
 		weight = 1.5f,
 		rec = new Recognition(12),
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(12f, 1f);
+			body.Eat(12f, 1f, 0);
 			body.Drink(15f);
 			body.energy += 10f;
 			body.caffeinated += 90f;
 			body.stimulantMultiplier += 0.35f;
-			body.happiness += 1f;
+			body.happiness++;
 			body.talker.EatGood();
 			UnityEngine.Object.Destroy(item.gameObject);
 			Sound.Play("glass", body.transform.position);
@@ -3326,7 +3690,7 @@ public static void SetupItems()
 		usableOnLimb = false,
 		combineable = true,
 		destroyAtZeroCondition = true,
-		tags = "cangetwet",
+		tags = "cangetwet,material",
 		weight = 0.2f,
 		rec = new Recognition(10)
 	});
@@ -3339,24 +3703,24 @@ public static void SetupItems()
 		decayMinutes = 40f,
 		destroyAtZeroCondition = true,
 		weight = 0.5f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			item.condition -= 1f;
+			item.condition--;
 			Sound.Play("eatFlesh", body.transform.position);
 			float num = UnityEngine.Random.value * 100f;
 			if (num < 20f)
 			{
-				body.Eat(10f, UnityEngine.Random.Range(-0.5f, 1f));
+				body.Eat(10f, UnityEngine.Random.Range(-0.5f, 1f), 0);
 			}
 			else if (num < 35f)
 			{
-				body.Eat(10f, UnityEngine.Random.Range(-0.5f, 1f));
+				body.Eat(10f, UnityEngine.Random.Range(-0.5f, 1f), 0);
 				body.talker.EatGood();
 				body.happiness += 2.5f;
 			}
 			else if (num < 55f)
 			{
-				body.Eat(10f, UnityEngine.Random.Range(-0.5f, 1f));
+				body.Eat(10f, UnityEngine.Random.Range(-0.5f, 1f), 0);
 				body.talker.EatBad();
 				body.happiness -= 2.5f;
 				body.sicknessAmount += UnityEngine.Random.Range(0f, 50f);
@@ -3369,24 +3733,24 @@ public static void SetupItems()
 			}
 			else if (num < 65f)
 			{
-				body.Eat(7f, UnityEngine.Random.Range(-0.5f, 1f));
+				body.Eat(7f, UnityEngine.Random.Range(-0.5f, 1f), 0);
 				body.vomiter.Vomit();
 			}
 			else if (num < 75f)
 			{
-				body.Eat(7f, UnityEngine.Random.Range(-0.5f, 1f));
+				body.Eat(7f, UnityEngine.Random.Range(-0.5f, 1f), 0);
 				body.GetOrAddComponent<Painkillers>().opiateAmount += 35f;
 			}
 			else if (num < 99.6f)
 			{
-				body.Eat(7f, UnityEngine.Random.Range(-0.5f, 1f));
-				body.happiness -= 1f;
+				body.Eat(7f, UnityEngine.Random.Range(-0.5f, 1f), 0);
+				body.happiness--;
 				body.energy += 50f;
 				body.talker.EatMediocre();
 			}
 			else
 			{
-				body.Eat(7f, UnityEngine.Random.Range(-0.5f, 1f));
+				body.Eat(7f, UnityEngine.Random.Range(-0.5f, 1f), 0);
 				body.talker.EatBad();
 				body.strokeAmount = 0.1f;
 			}
@@ -3436,12 +3800,12 @@ public static void SetupItems()
 		decayMinutes = 30f,
 		destroyAtZeroCondition = true,
 		weight = 0.4f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			item.condition -= 1f;
+			item.condition--;
 			Sound.Play("eatFlesh", body.transform.position);
 			_ = UnityEngine.Random.value;
-			body.Eat(10f, 0.25f);
+			body.Eat(10f, 0.25f, 0);
 			if (UnityEngine.Random.value < 0.1f)
 			{
 				body.consciousness -= 50f;
@@ -3497,11 +3861,11 @@ public static void SetupItems()
 			}
 			if (UnityEngine.Random.value < 0.08f)
 			{
-				body.temperature += 4.5f;
+				body.temperature += 3f;
 			}
 			if (UnityEngine.Random.value < 0.08f)
 			{
-				body.temperature -= 4.5f;
+				body.temperature -= 3f;
 			}
 			if (UnityEngine.Random.value < 0.05f)
 			{
@@ -3537,7 +3901,7 @@ public static void SetupItems()
 			}
 			if (UnityEngine.Random.value < 0.01f)
 			{
-				body.brainHealth -= 1f;
+				body.brainHealth--;
 			}
 			if (UnityEngine.Random.value < 0.01f)
 			{
@@ -3618,9 +3982,10 @@ public static void SetupItems()
 				body.talker.EatBad();
 			}
 		},
-		tags = "cangetwet",
+		tags = "cangetwet,material",
 		value = 2,
-		rec = new Recognition(10)
+		rec = new Recognition(10),
+		untradeable = true
 	});
 	GlobalItems.Add("dryfoliage", new ItemInfo
 	{
@@ -3631,11 +3996,11 @@ public static void SetupItems()
 		decayMinutes = 120f,
 		destroyAtZeroCondition = true,
 		weight = 0.2f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(6f, 0f);
-			body.happiness -= 1f;
-			item.condition -= 1f;
+			body.Eat(6f, 0f, 2);
+			body.happiness--;
+			item.condition--;
 			Sound.Play("eatFlesh", body.transform.position);
 			if (UnityEngine.Random.Range(0f, 1f) < 0.33f)
 			{
@@ -3643,12 +4008,13 @@ public static void SetupItems()
 			}
 			body.talker.EatMediocre();
 		},
-		tags = "cangetwet",
+		tags = "cangetwet,material",
 		rec = new Recognition(1),
 		qualities = new List<CraftingQuality>
 		{
 			new CraftingQuality("foliage")
-		}
+		},
+		untradeable = true
 	});
 	GlobalItems.Add("glowplantfruit", new ItemInfo
 	{
@@ -3656,12 +4022,12 @@ public static void SetupItems()
 		slotRotation = 0f,
 		usable = false,
 		usableOnLimb = true,
-		decayMinutes = 30f,
+		decayMinutes = 80f,
 		destroyAtZeroCondition = true,
 		weight = 1f,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
-			limb.skinHealth -= 1f;
+			limb.skinHealth--;
 			limb.muscleHealth -= 4f;
 			limb.pain += 10f;
 			limb.SetDisinfect(220f);
@@ -3671,12 +4037,13 @@ public static void SetupItems()
 				obj.SetDisinfect(100f);
 				obj.muscleHealth -= 3f;
 			}
-			item.condition -= 1f;
+			item.condition--;
 			Sound.Play("goo", limb.transform.position);
 		},
 		tags = "cangetwet",
 		value = 1,
-		rec = new Recognition(4)
+		rec = new Recognition(4),
+		untradeable = true
 	});
 	GlobalItems.Add("antisepticmush", new ItemInfo
 	{
@@ -3687,7 +4054,7 @@ public static void SetupItems()
 		decayMinutes = 30f,
 		destroyAtZeroCondition = true,
 		weight = 0.8f,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			limb.pain += 10f;
 			limb.SetDisinfect(600f);
@@ -3696,7 +4063,7 @@ public static void SetupItems()
 			{
 				connectedLimbs[i].SetDisinfect(500f);
 			}
-			item.condition -= 1f;
+			item.condition--;
 			Sound.Play("goo", limb.transform.position);
 		},
 		value = 3,
@@ -3713,7 +4080,7 @@ public static void SetupItems()
 		decayMinutes = 66f,
 		decayInfo = 16,
 		weight = 0.8f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			CustomItemBehaviour component = item.GetComponent<CustomItemBehaviour>();
 			component.state++;
@@ -3736,7 +4103,7 @@ public static void SetupItems()
 		usableOnLimb = false,
 		decayMinutes = 10f,
 		weight = 0.5f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			CustomItemBehaviour component = item.GetComponent<CustomItemBehaviour>();
 			component.state++;
@@ -3761,7 +4128,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.8f,
 		tags = "cangetwet,gun",
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<GunScript>().triggerPressed = true;
 		},
@@ -3776,7 +4143,7 @@ public static void SetupItems()
 		usableOnLimb = false,
 		destroyAtZeroCondition = true,
 		weight = 0.3f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<AmmoScript>().UnloadRound();
 		},
@@ -3792,7 +4159,7 @@ public static void SetupItems()
 		usableOnLimb = false,
 		destroyAtZeroCondition = true,
 		weight = 0.4f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<AmmoScript>().UnloadRound();
 		},
@@ -3834,7 +4201,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 1.75f,
 		tags = "cangetwet,gun",
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<GunScript>().triggerPressed = true;
 		},
@@ -3852,7 +4219,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 1.75f,
 		tags = "cangetwet,gun",
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<GunScript>().triggerPressed = true;
 		},
@@ -3882,7 +4249,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 1.25f,
 		tags = "cangetwet,gun",
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<GunScript>().triggerPressed = true;
 		},
@@ -3897,7 +4264,7 @@ public static void SetupItems()
 		usableOnLimb = false,
 		destroyAtZeroCondition = true,
 		weight = 0.5f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<AmmoScript>().UnloadRound();
 		},
@@ -3927,7 +4294,8 @@ public static void SetupItems()
 		weight = 0.02f,
 		value = 0,
 		tags = "bullet",
-		rec = new Recognition(8)
+		rec = new Recognition(8),
+		untradeable = true
 	});
 	GlobalItems.Add("plushie", new ItemInfo
 	{
@@ -3937,7 +4305,7 @@ public static void SetupItems()
 		usableOnLimb = false,
 		destroyAtZeroCondition = true,
 		weight = 0.15f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<PlushScript>().Squeak();
 		},
@@ -3967,7 +4335,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = false,
 		weight = 0.2f,
 		maxCharge = 100f,
-		tags = "battery",
+		tags = "battery,material",
 		value = 12,
 		rec = new Recognition(5)
 	});
@@ -3980,7 +4348,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = false,
 		weight = 0.5f,
 		maxCharge = 300f,
-		tags = "battery",
+		tags = "battery,material",
 		value = 20,
 		rec = new Recognition(6)
 	});
@@ -3992,7 +4360,7 @@ public static void SetupItems()
 		usableOnLimb = false,
 		destroyAtZeroCondition = true,
 		weight = 0.2f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.condition = 0f;
 			body.skills.AddExp(2, 25f);
@@ -4034,11 +4402,11 @@ public static void SetupItems()
 		slotRotation = 30f,
 		usable = false,
 		usableOnLimb = false,
-		decayMinutes = 10f,
+		decayMinutes = 30f,
 		decayInfo = 16,
 		weight = 0.4f,
 		value = 14,
-		tags = "noautopickup",
+		tags = "noautopickup,material",
 		rec = new Recognition(4)
 	});
 	GlobalItems.Add("nutrientbar", new ItemInfo
@@ -4050,9 +4418,9 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.5f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(12.5f, 0.4f);
+			body.Eat(12.5f, 0.4f, 0);
 			item.condition -= 0.34f;
 			Sound.Play("eatCrunch", body.transform.position);
 		},
@@ -4070,7 +4438,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 1.75f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4109,7 +4477,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 1.8f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4149,7 +4517,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 2f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4188,7 +4556,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 1f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4227,7 +4595,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 1.85f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4262,7 +4630,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 1.25f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4297,7 +4665,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = false,
 		autoAttack = true,
 		weight = 1f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (item.condition > 0f && body.Attack(new AttackInfo
 			{
@@ -4335,7 +4703,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = false,
 		autoAttack = true,
 		weight = 3f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (item.condition > 0f && body.Attack(new AttackInfo
 			{
@@ -4359,7 +4727,7 @@ public static void SetupItems()
 				item.battery.DrainCharge(0.001f);
 			}
 		},
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			if (item.condition > 0f)
 			{
@@ -4385,7 +4753,7 @@ public static void SetupItems()
 		autoAttack = true,
 		onlyHoldInHands = true,
 		weight = 5f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (item.condition > 0f && body.Attack(new AttackInfo
 			{
@@ -4427,7 +4795,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 2f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4467,7 +4835,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 2f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4507,7 +4875,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 2.5f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4546,7 +4914,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 0.65f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4566,12 +4934,11 @@ public static void SetupItems()
 				item.condition -= 0.00125f;
 			}
 		},
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			if (limb.dislocated)
 			{
 				MinigameBase.main.StartMinigame(new DislocationMinigame(limb, wrench: true), item);
-				Sound.Play("wrenchhit", item.transform.position);
 			}
 		},
 		tags = "tool,backflip",
@@ -4588,10 +4955,11 @@ public static void SetupItems()
 		slotRotation = -90f,
 		usable = true,
 		usableWithLMB = true,
+		usableOnLimb = true,
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 0.6f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4609,6 +4977,13 @@ public static void SetupItems()
 			}, 0))
 			{
 				item.condition -= 0.0033333334f;
+			}
+		},
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			if (limb.dislocated && limb.prostheticInfo.hasProsthetic)
+			{
+				MinigameBase.main.StartMinigame(new DislocationMinigame(limb, wrench: true), item);
 			}
 		},
 		tags = "tool,backflip",
@@ -4630,7 +5005,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 1.45f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4669,7 +5044,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 1.25f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4708,7 +5083,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 1.5f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4731,14 +5106,13 @@ public static void SetupItems()
 		},
 		tags = "tool,backflip",
 		value = 25,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			DoAmputate(item, limb);
 		},
 		qualities = new List<CraftingQuality>
 		{
-			new CraftingQuality("cutting", 200f),
-			new CraftingQuality("hammering", 15f)
+			new CraftingQuality("cutting", 200f)
 		},
 		rec = new Recognition(3)
 	});
@@ -4752,7 +5126,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 1.5f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4775,7 +5149,7 @@ public static void SetupItems()
 		},
 		tags = "tool,backflip",
 		value = 50,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			DoAmputate(item, limb);
 		},
@@ -4796,7 +5170,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 0.8f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4819,7 +5193,7 @@ public static void SetupItems()
 		},
 		tags = "tool,backflip",
 		value = 10,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			DoAmputate(item, limb);
 		},
@@ -4839,7 +5213,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 1.75f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4860,7 +5234,7 @@ public static void SetupItems()
 				item.condition -= 0.002631579f;
 			}
 		},
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			DoAmputate(item, limb);
 		},
@@ -4882,7 +5256,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 1.25f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4921,7 +5295,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 1.25f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4960,7 +5334,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 0.9f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -4983,7 +5357,7 @@ public static void SetupItems()
 		},
 		tags = "tool",
 		value = 25,
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			DoAmputate(item, limb);
 		},
@@ -5003,7 +5377,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 0.45f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -5038,7 +5412,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 0.3f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -5059,7 +5433,7 @@ public static void SetupItems()
 				item.condition -= 0.0005f;
 			}
 		},
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			DoAmputate(item, limb);
 		},
@@ -5082,7 +5456,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		autoAttack = true,
 		weight = 0.3f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -5117,22 +5491,26 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 1.2f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(12.5f, 1.5f);
-			item.condition -= 1f;
-			body.happiness -= 6f;
+			body.Eat(12.5f, 1.5f, 1);
+			item.condition--;
+			if (body.charType != 2)
+			{
+				body.happiness -= 6f;
+			}
 			body.talker.EatBad();
 			body.sicknessAmount += 16f;
 			Sound.Play("eatFlesh", body.transform.position);
 		},
-		tags = "cangetwet",
+		tags = "cangetwet,sawianmeat",
 		qualities = new List<CraftingQuality>
 		{
 			new CraftingQuality("meat")
 		},
 		value = 1,
-		rec = new Recognition(0)
+		rec = new Recognition(0),
+		untradeable = true
 	});
 	GlobalItems.Add("animalflesh", new ItemInfo
 	{
@@ -5144,12 +5522,18 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.75f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(7.5f, 1f);
-			item.condition -= 1f;
-			body.happiness -= 0.75f;
-			body.talker.EatMediocre();
+			body.Eat(7.5f, 1f, 1);
+			item.condition--;
+			if (body.charType != 2)
+			{
+				body.happiness -= 0.75f;
+			}
+			if (body.charType != 2)
+			{
+				body.talker.EatMediocre();
+			}
 			body.sicknessAmount += 4f;
 			Sound.Play("eatFlesh", body.transform.position);
 		},
@@ -5172,11 +5556,14 @@ public static void SetupItems()
 		onlyHoldInHands = true,
 		weight = 2.8f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(15f, 3f);
+			body.Eat(15f, 3f, 1);
 			item.condition -= 0.34f;
-			body.happiness -= 18f;
+			if (body.charType != 2)
+			{
+				body.happiness -= 18f;
+			}
 			body.sicknessAmount += 32f;
 			body.talker.EatBad();
 			Sound.Play("eatFlesh", body.transform.position);
@@ -5187,7 +5574,8 @@ public static void SetupItems()
 		{
 			new CraftingQuality("meat")
 		},
-		rec = new Recognition(7)
+		rec = new Recognition(7),
+		untradeable = true
 	});
 	GlobalItems.Add("blobflesh", new ItemInfo
 	{
@@ -5199,11 +5587,11 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 1f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(6f, 0.6f);
-			body.happiness += 1f;
-			item.condition -= 1f;
+			body.Eat(6f, 0.6f, 1);
+			body.happiness++;
+			item.condition--;
 			body.sicknessAmount += 5f;
 			Sound.Play("eatFlesh", body.transform.position);
 		},
@@ -5225,12 +5613,12 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.9f,
 		scaleWeightWithCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(4f, 0.6f);
+			body.Eat(4f, 0.6f, 2);
 			body.thirst += 4f;
-			body.happiness += 1f;
-			item.condition -= 1f;
+			body.happiness++;
+			item.condition--;
 			body.limbs[0].pain += 10f;
 			Sound.Play("eatFlesh", body.transform.position);
 		},
@@ -5252,13 +5640,13 @@ public static void SetupItems()
 		decayInfo = 16,
 		destroyAtZeroCondition = false,
 		weight = 0.5f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (item.battery.hasCharge)
 			{
 				TimeSpan timeSpan = TimeSpan.FromSeconds(SaveSystem.savedRunTime + Time.timeSinceLevelLoad);
 				string text = Locale.GetOther("watchruntime") + timeSpan.ToString("hh\\:mm\\:ss") + "\n";
-				text = text + Locale.GetOther("watchtemperature") + Mathf.Round(WorldGeneration.world.ambientTemperature * 10f) * 0.1f + "\"C";
+				text = text + Locale.GetOther("watchtemperature") + Units.ConvertTemperature(WorldGeneration.world.ambientTemperature).ToString("0.#") + Units.TemperatureUnit();
 				item.GetComponent<Talker>().Talk(text);
 			}
 		},
@@ -5274,7 +5662,7 @@ public static void SetupItems()
 		usableOnLimb = false,
 		destroyAtZeroCondition = false,
 		weight = 0.6f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (item.condition > 0.01f)
 			{
@@ -5289,6 +5677,45 @@ public static void SetupItems()
 		value = 25,
 		rec = new Recognition(10)
 	});
+	GlobalItems.Add("nanotechscanner", new ItemInfo
+	{
+		category = "unobtainable",
+		slotRotation = 0f,
+		usable = true,
+		usableOnLimb = false,
+		destroyAtZeroCondition = false,
+		weight = 0.6f,
+		useAction = (Body body, Item item) =>
+		{
+			if (!WorldGeneration.world.isMercRun)
+			{
+				if (WorldGeneration.world.canStartMercRun)
+				{
+					WorldGeneration.world.isMercRun = true;
+					WorldGeneration.world.canStartMercRun = false;
+					Recipes.recipes.First((Recipe x) => x.result.id == "mercscarf").INT = 18;
+					Recipes.recipes.First((Recipe x) => x.result.id == "mercscarf").specialKnown = true;
+					PlayerCamera.main.selectedRecipe = Recipes.recipes.IndexOf(Recipes.recipes.First((Recipe x) => x.result.id == "mercscarf"));
+					PlayerCamera.main.PinRecipe();
+					PlayerCamera.main.OpenCraftScreen();
+					body.skills.AddExp(2, 200f);
+					PlayerCamera.main.DoAlert(Locale.GetOther("alertnanotechsuccess"));
+				}
+				else
+				{
+					PlayerCamera.main.DoAlert(Locale.GetOther("alertnanotechfail"));
+				}
+			}
+			else
+			{
+				PlayerCamera.main.DoAlert(Locale.GetOther("alertnanotechrepeat"));
+			}
+		},
+		value = 0,
+		untradeable = true,
+		secret = true,
+		rec = new Recognition(0)
+	});
 	GlobalItems.Add("geigercounter", new ItemInfo
 	{
 		category = "utility",
@@ -5299,7 +5726,7 @@ public static void SetupItems()
 		weight = 0.3f,
 		decayMinutes = 60f,
 		decayInfo = 16,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (item.condition > 0f)
 			{
@@ -5319,7 +5746,7 @@ public static void SetupItems()
 		usableOnLimb = false,
 		destroyAtZeroCondition = false,
 		weight = 0.6f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			MinigameBase.main.StartMinigame(new HandCrankMinigame(), item);
 		},
@@ -5334,7 +5761,7 @@ public static void SetupItems()
 		usableOnLimb = false,
 		destroyAtZeroCondition = true,
 		weight = 1f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.canTakeNap && !body.usingSleepingBag)
 			{
@@ -5365,7 +5792,7 @@ public static void SetupItems()
 		weight = 0.9f,
 		capacity = 1000f,
 		autoFill = false,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			CustomItemBehaviour component = item.GetComponent<CustomItemBehaviour>();
 			if ((float)component.data[0] > 0f)
@@ -5377,10 +5804,11 @@ public static void SetupItems()
 				WaterContainerItem component2 = item.GetComponent<WaterContainerItem>();
 				if (!(component2.CurrentTotal <= 0f))
 				{
-					foreach (LiquidStack item in component2.stack)
+					foreach (LiquidStack item2 in component2.stack)
 					{
 						GameObject gameObject = Utils.Create("craftingbottle", item.transform.position, 0f);
-						gameObject.GetComponent<WaterContainerItem>().AddLiquid(item.liquidId, item.amount * 0.6666f);
+						gameObject.GetComponent<WaterContainerItem>().AddLiquid(item2.liquidId, item2.amount * 0.6666f);
+						UnityEngine.Object.Destroy(gameObject, 300f);
 						body.AutoPickUpItem(gameObject.GetComponent<Item>());
 					}
 					component2.DrainAll();
@@ -5400,7 +5828,7 @@ public static void SetupItems()
 		usableOnLimb = false,
 		destroyAtZeroCondition = false,
 		weight = 0.1f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (item.condition > 0f)
 			{
@@ -5409,7 +5837,8 @@ public static void SetupItems()
 			}
 		},
 		value = 6,
-		rec = new Recognition(4)
+		rec = new Recognition(4),
+		untradeable = true
 	});
 	GlobalItems.Add("rangefinder", new ItemInfo
 	{
@@ -5420,14 +5849,14 @@ public static void SetupItems()
 		usableOnLimb = false,
 		destroyAtZeroCondition = false,
 		weight = 0.4f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (item.condition > 0f)
 			{
 				RaycastHit2D raycastHit2D = Physics2D.Raycast(item.transform.position, item.transform.right, 9999f, LayerMask.GetMask("Ground"));
 				if ((bool)raycastHit2D)
 				{
-					item.GetComponent<Talker>().Talk($"{raycastHit2D.distance * 0.3f:0.00}m");
+					item.GetComponent<Talker>().Talk($"{Units.ConvertDistance(raycastHit2D.distance * 0.3f):0.0}{Units.DistanceUnit()}");
 				}
 				else
 				{
@@ -5449,17 +5878,19 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.25f,
 		value = 2,
-		rec = new Recognition(2)
+		rec = new Recognition(2),
+		tags = "material",
+		untradeable = true
 	});
 	GlobalItems.Add("circuitboard", new ItemInfo
 	{
 		category = "trash",
 		slotRotation = 0f,
 		usable = false,
-		usableOnLimb = false,
 		destroyAtZeroCondition = true,
 		weight = 0.1f,
 		value = 5,
+		tags = "material",
 		rec = new Recognition(5)
 	});
 	GlobalItems.Add("largecarcass", new ItemInfo
@@ -5471,6 +5902,7 @@ public static void SetupItems()
 		destroyAtZeroCondition = true,
 		weight = 0.5f,
 		value = 5,
+		tags = "material",
 		rec = new Recognition(2)
 	});
 	GlobalItems.Add("mp3player", new ItemInfo
@@ -5481,7 +5913,7 @@ public static void SetupItems()
 		usableOnLimb = false,
 		destroyAtZeroCondition = false,
 		weight = 0.1f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (!(item.condition <= 0f))
 			{
@@ -5505,12 +5937,12 @@ public static void SetupItems()
 		decayMinutes = 15f,
 		destroyAtZeroCondition = true,
 		weight = 1f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			body.Eat(5f, -2.5f);
+			body.Eat(5f, -2.5f, 2);
 			body.Drink(4f);
 			body.happiness -= 0.8f;
-			item.condition -= 1f;
+			item.condition--;
 			body.sicknessAmount += 7f;
 			body.GetOrAddComponent<Painkillers>().opiateAmount += 10f;
 			body.talker.EatMediocre();
@@ -5518,7 +5950,8 @@ public static void SetupItems()
 		},
 		tags = "fruit",
 		value = 1,
-		rec = new Recognition(4)
+		rec = new Recognition(4),
+		untradeable = true
 	});
 	GlobalItems.Add("mushtail", new ItemInfo
 	{
@@ -5529,9 +5962,9 @@ public static void SetupItems()
 		decayMinutes = 15f,
 		destroyAtZeroCondition = true,
 		weight = 1f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
-			item.condition -= 1f;
+			item.condition--;
 			body.energy = 0f;
 			body.consciousness = 0f;
 			body.happiness += 12f;
@@ -5552,16 +5985,20 @@ public static void SetupItems()
 		decayMinutes = 10f,
 		destroyAtZeroCondition = true,
 		weight = 0.5f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			body.Drink(7f);
-			body.happiness -= 1f;
-			item.condition -= 1f;
+			if (body.charType != 2)
+			{
+				body.happiness--;
+			}
+			item.condition--;
 			body.talker.EatMediocre();
 			Sound.Play("eatFlesh", body.transform.position);
 		},
 		tags = "fruit,cangetwet",
-		rec = new Recognition(4)
+		rec = new Recognition(4),
+		untradeable = true
 	});
 	GlobalItems.Add("droppings", new ItemInfo
 	{
@@ -5571,11 +6008,13 @@ public static void SetupItems()
 		usableOnLimb = false,
 		destroyAtZeroCondition = true,
 		weight = 0.4f,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			body.talker.RefuseEat();
 		},
-		rec = new Recognition(0)
+		rec = new Recognition(0),
+		tags = "material",
+		untradeable = true
 	});
 	GlobalItems.Add("smallpack", new ItemInfo
 	{
@@ -5756,7 +6195,8 @@ public static void SetupItems()
 		wearableIsolation = 0.2f,
 		wearableVisualOffset = 8,
 		value = 50,
-		rec = new Recognition(10)
+		rec = new Recognition(10),
+		untradeable = true
 	});
 	GlobalItems.Add("makeshifthelmet", new ItemInfo
 	{
@@ -5898,7 +6338,7 @@ public static void SetupItems()
 		wearSlotId = "balaclava",
 		wearableArmor = 0.25f,
 		weight = 0.1f,
-		wearableHitDurabilityLossMultiplier = 0.35f,
+		wearableHitDurabilityLossMultiplier = 0.3f,
 		wearableIsolation = 0.2f,
 		wearableVisualOffset = 1,
 		qualities = new List<CraftingQuality>
@@ -5906,6 +6346,25 @@ public static void SetupItems()
 			new CraftingQuality("rippable", 2f)
 		},
 		value = 10
+	});
+	GlobalItems.Add("earmuffs", new ItemInfo
+	{
+		category = "utility",
+		slotRotation = 0f,
+		usable = false,
+		usableOnLimb = false,
+		destroyAtZeroCondition = true,
+		wearable = true,
+		desiredWearLimb = "Head",
+		wearSlotId = "hat",
+		wearableArmor = 0.125f,
+		weight = 0.25f,
+		wearableIsolation = 0.2f,
+		wearableHitDurabilityLossMultiplier = 0.1f,
+		wearableVisualOffset = 7,
+		decayMinutes = 240f,
+		decayInfo = 2,
+		value = 18
 	});
 	GlobalItems.Add("holidayhat", new ItemInfo
 	{
@@ -5928,7 +6387,8 @@ public static void SetupItems()
 		{
 			new CraftingQuality("rippable", 2f)
 		},
-		value = 4
+		value = 4,
+		untradeable = true
 	});
 	GlobalItems.Add("scarf", new ItemInfo
 	{
@@ -5942,14 +6402,109 @@ public static void SetupItems()
 		wearable = true,
 		desiredWearLimb = "UpTorso",
 		wearSlotId = "neck",
-		weight = 0.1f,
+		weight = 0.15f,
 		wearableIsolation = 0.15f,
 		wearableVisualOffset = 8,
 		qualities = new List<CraftingQuality>
 		{
-			new CraftingQuality("rippable", 2f)
+			new CraftingQuality("rippable", 1f)
 		},
 		value = 10
+	});
+	GlobalItems.Add("mercscarf", new ItemInfo
+	{
+		category = "unobtainable",
+		slotRotation = 0f,
+		usable = false,
+		usableOnLimb = false,
+		destroyAtZeroCondition = true,
+		wearable = true,
+		desiredWearLimb = "UpTorso",
+		wearSlotId = "neck",
+		weight = 0.2f,
+		wearableIsolation = 0.3f,
+		wearableVisualOffset = 8,
+		value = 1000,
+		untradeable = true,
+		secret = true
+	});
+	GlobalItems.Add("regenerationchip", new ItemInfo
+	{
+		category = "unobtainable",
+		slotRotation = 0f,
+		usable = false,
+		usableOnLimb = false,
+		destroyAtZeroCondition = true,
+		weight = 0.1f,
+		value = 0,
+		untradeable = true,
+		tags = "material",
+		secret = true
+	});
+	GlobalItems.Add("capacitorchip", new ItemInfo
+	{
+		category = "unobtainable",
+		slotRotation = 0f,
+		usable = false,
+		usableOnLimb = false,
+		destroyAtZeroCondition = true,
+		weight = 0.1f,
+		value = 0,
+		untradeable = true,
+		tags = "material",
+		secret = true
+	});
+	GlobalItems.Add("swapchip", new ItemInfo
+	{
+		category = "unobtainable",
+		slotRotation = 0f,
+		usable = false,
+		usableOnLimb = false,
+		destroyAtZeroCondition = true,
+		weight = 0.1f,
+		value = 0,
+		untradeable = true,
+		tags = "material",
+		secret = true
+	});
+	GlobalItems.Add("rejuvenationchip", new ItemInfo
+	{
+		category = "unobtainable",
+		slotRotation = 0f,
+		usable = false,
+		usableOnLimb = false,
+		destroyAtZeroCondition = true,
+		weight = 0.1f,
+		value = 0,
+		untradeable = true,
+		tags = "material",
+		secret = true
+	});
+	GlobalItems.Add("aichip", new ItemInfo
+	{
+		category = "unobtainable",
+		slotRotation = 0f,
+		usable = false,
+		usableOnLimb = false,
+		destroyAtZeroCondition = true,
+		weight = 0.1f,
+		value = 0,
+		untradeable = true,
+		tags = "material",
+		secret = true
+	});
+	GlobalItems.Add("kineticchip", new ItemInfo
+	{
+		category = "unobtainable",
+		slotRotation = 0f,
+		usable = false,
+		usableOnLimb = false,
+		destroyAtZeroCondition = true,
+		weight = 0.1f,
+		value = 0,
+		untradeable = true,
+		tags = "material",
+		secret = true
 	});
 	GlobalItems.Add("latexgloves", new ItemInfo
 	{
@@ -5986,7 +6541,8 @@ public static void SetupItems()
 		wearableHitDurabilityLossMultiplier = 0.15f,
 		wearableArmor = 1f,
 		wearableVisualOffset = 4,
-		value = 35
+		value = 35,
+		untradeable = true
 	});
 	GlobalItems.Add("armwarmers", new ItemInfo
 	{
@@ -6119,7 +6675,8 @@ public static void SetupItems()
 		{
 			new CraftingQuality("rippable", 2f)
 		},
-		value = 35
+		value = 35,
+		untradeable = true
 	});
 	GlobalItems.Add("woodsandals", new ItemInfo
 	{
@@ -6350,7 +6907,8 @@ public static void SetupItems()
 			new CraftingQuality("rippable", 1f)
 		},
 		value = 50,
-		rec = new Recognition(12)
+		rec = new Recognition(12),
+		untradeable = true
 	});
 	GlobalItems.Add("dynamite", new ItemInfo
 	{
@@ -6361,10 +6919,10 @@ public static void SetupItems()
 		decayMinutes = 300f,
 		weight = 1f,
 		destroyAtZeroCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			CustomItemBehaviour component = item.GetComponent<CustomItemBehaviour>();
-			if (component.data == null || component.data.Length == 0 || !(bool)component.data[0])
+			if ((component.data == null || component.data.Length == 0 || !(bool)component.data[0]) && WorldGeneration.world.biomeDepth != 11)
 			{
 				item.transform.GetChild(0).GetComponent<SpriteRenderer>().enabled = true;
 				item.GetComponent<AudioSource>().Play();
@@ -6383,7 +6941,7 @@ public static void SetupItems()
 		usableOnLimb = false,
 		weight = 0.6f,
 		destroyAtZeroCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.condition = 0f;
 			PlayerCamera.main.body.AutoPickUpItem(Utils.Create("holidayhat", item.transform.position, 0f).GetComponent<Item>());
@@ -6391,7 +6949,8 @@ public static void SetupItems()
 			Sound.Play("combine", item.transform.position);
 		},
 		value = 5,
-		rec = new Recognition(4)
+		rec = new Recognition(4),
+		untradeable = true
 	});
 	GlobalItems.Add("grapplinghook", new ItemInfo
 	{
@@ -6400,8 +6959,8 @@ public static void SetupItems()
 		usable = true,
 		usableWithLMB = true,
 		usableOnLimb = false,
-		weight = 2.2f,
-		useAction = delegate(Body body, Item item)
+		weight = 1.5f,
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<GrapplingHook>().Use(body);
 		},
@@ -6419,13 +6978,14 @@ public static void SetupItems()
 		value = 0,
 		capacity = 1000f,
 		autoFill = false,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
 		defaultContents = new List<LiquidStack>(),
 		scaleWeightWithCondition = true,
-		rec = new Recognition(0)
+		rec = new Recognition(0),
+		untradeable = true
 	});
 	GlobalItems.Add("canteen", new LiquidItemInfo
 	{
@@ -6437,7 +6997,7 @@ public static void SetupItems()
 		value = 0,
 		capacity = 300f,
 		defaultContents = new List<LiquidStack>(),
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			item.GetComponent<WaterContainerItem>().Drink(body);
 		},
@@ -6449,7 +7009,14 @@ public static void SetupItems()
 		weight = 0.5f,
 		rec = new Recognition(0),
 		value = 6,
-		destroyAtZeroCondition = true
+		destroyAtZeroCondition = true,
+		tags = "material",
+		untradeable = true,
+		usableOnLimb = true,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			TryProsthesisRepair(item, limb, 16, "steelprosthesis");
+		}
 	});
 	GlobalItems.Add("scrappanel", new ItemInfo
 	{
@@ -6457,7 +7024,14 @@ public static void SetupItems()
 		weight = 0.1f,
 		rec = new Recognition(0),
 		value = 1,
-		destroyAtZeroCondition = true
+		destroyAtZeroCondition = true,
+		tags = "material",
+		untradeable = true,
+		usableOnLimb = true,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			TryProsthesisRepair(item, limb, 2, "steelprosthesis");
+		}
 	});
 	GlobalItems.Add("scraptube", new ItemInfo
 	{
@@ -6469,6 +7043,13 @@ public static void SetupItems()
 		qualities = new List<CraftingQuality>
 		{
 			new CraftingQuality("hammering", 2f)
+		},
+		tags = "material",
+		untradeable = true,
+		usableOnLimb = true,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			TryProsthesisRepair(item, limb, 6, "steelprosthesis");
 		}
 	});
 	GlobalItems.Add("woodscraps", new ItemInfo
@@ -6481,7 +7062,14 @@ public static void SetupItems()
 		{
 			new CraftingQuality("flammable")
 		},
-		value = 0
+		tags = "material",
+		value = 0,
+		untradeable = true,
+		usableOnLimb = true,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			TryProsthesisRepair(item, limb, 10, "peglimb");
+		}
 	});
 	GlobalItems.Add("woodcube", new ItemInfo
 	{
@@ -6493,6 +7081,13 @@ public static void SetupItems()
 		qualities = new List<CraftingQuality>
 		{
 			new CraftingQuality("flammable")
+		},
+		tags = "material",
+		untradeable = true,
+		usableOnLimb = true,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			TryProsthesisRepair(item, limb, 10, "peglimb");
 		}
 	});
 	GlobalItems.Add("woodpanel", new ItemInfo
@@ -6505,6 +7100,13 @@ public static void SetupItems()
 		qualities = new List<CraftingQuality>
 		{
 			new CraftingQuality("flammable")
+		},
+		tags = "material",
+		untradeable = true,
+		usableOnLimb = true,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			TryProsthesisRepair(item, limb, 1, "peglimb");
 		}
 	});
 	GlobalItems.Add("stick", new ItemInfo
@@ -6518,6 +7120,13 @@ public static void SetupItems()
 		{
 			new CraftingQuality("hammering", 1f),
 			new CraftingQuality("flammable")
+		},
+		tags = "material",
+		untradeable = true,
+		usableOnLimb = true,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			TryProsthesisRepair(item, limb, 4, "peglimb");
 		}
 	});
 	GlobalItems.Add("charcoal", new ItemInfo
@@ -6527,18 +7136,21 @@ public static void SetupItems()
 		rec = new Recognition(0),
 		value = 1,
 		destroyAtZeroCondition = true,
+		tags = "material",
 		qualities = new List<CraftingQuality>
 		{
 			new CraftingQuality("flammable")
-		}
+		},
+		untradeable = true
 	});
 	GlobalItems.Add("canvas", new ItemInfo
 	{
 		category = "custom",
-		weight = 0.1f,
+		weight = 0.18f,
 		rec = new Recognition(1),
 		value = 1,
 		destroyAtZeroCondition = true,
+		tags = "material",
 		qualities = new List<CraftingQuality>
 		{
 			new CraftingQuality("rippable")
@@ -6551,6 +7163,7 @@ public static void SetupItems()
 		rec = new Recognition(2),
 		value = 0,
 		destroyAtZeroCondition = true,
+		tags = "material",
 		qualities = new List<CraftingQuality>
 		{
 			new CraftingQuality("nails", 5f)
@@ -6562,7 +7175,9 @@ public static void SetupItems()
 		weight = 0.1f,
 		rec = new Recognition(1),
 		value = 0,
-		destroyAtZeroCondition = true
+		destroyAtZeroCondition = true,
+		tags = "material",
+		untradeable = true
 	});
 	GlobalItems.Add("ilmenitechunk", new ItemInfo
 	{
@@ -6570,6 +7185,7 @@ public static void SetupItems()
 		weight = 1.5f,
 		rec = new Recognition(10),
 		destroyAtZeroCondition = true,
+		tags = "material",
 		value = 2
 	});
 	GlobalItems.Add("titaniumslab", new ItemInfo
@@ -6578,7 +7194,14 @@ public static void SetupItems()
 		weight = 1f,
 		rec = new Recognition(10),
 		destroyAtZeroCondition = true,
-		value = 8
+		value = 8,
+		tags = "material",
+		untradeable = true,
+		usableOnLimb = true,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			TryProsthesisRepair(item, limb, 50, "peo");
+		}
 	});
 	GlobalItems.Add("titaniumsheet", new ItemInfo
 	{
@@ -6586,7 +7209,15 @@ public static void SetupItems()
 		weight = 0.2f,
 		rec = new Recognition(10),
 		destroyAtZeroCondition = true,
-		value = 2
+		combineable = true,
+		tags = "material",
+		value = 2,
+		untradeable = true,
+		usableOnLimb = true,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			TryProsthesisRepair(item, limb, 10, "peo");
+		}
 	});
 	GlobalItems.Add("titaniumrod", new ItemInfo
 	{
@@ -6598,6 +7229,13 @@ public static void SetupItems()
 		qualities = new List<CraftingQuality>
 		{
 			new CraftingQuality("hammering", 8f)
+		},
+		tags = "material",
+		untradeable = true,
+		usableOnLimb = true,
+		useLimbAction = (Limb limb, Item item) =>
+		{
+			TryProsthesisRepair(item, limb, 25, "peo");
 		}
 	});
 	GlobalItems.Add("rawcopper", new ItemInfo
@@ -6606,6 +7244,7 @@ public static void SetupItems()
 		weight = 1.2f,
 		rec = new Recognition(6),
 		destroyAtZeroCondition = true,
+		tags = "material",
 		value = 1
 	});
 	GlobalItems.Add("processedcopper", new ItemInfo
@@ -6614,7 +7253,9 @@ public static void SetupItems()
 		weight = 0.8f,
 		rec = new Recognition(6),
 		destroyAtZeroCondition = true,
-		value = 5
+		tags = "material",
+		value = 5,
+		untradeable = true
 	});
 	GlobalItems.Add("plasticchunk", new ItemInfo
 	{
@@ -6622,7 +7263,9 @@ public static void SetupItems()
 		weight = 0.3f,
 		rec = new Recognition(1),
 		destroyAtZeroCondition = true,
-		value = 0
+		tags = "material",
+		value = 0,
+		untradeable = true
 	});
 	GlobalItems.Add("bundleofwires", new ItemInfo
 	{
@@ -6630,7 +7273,9 @@ public static void SetupItems()
 		weight = 0.03f,
 		rec = new Recognition(6),
 		destroyAtZeroCondition = true,
-		value = 1
+		tags = "material",
+		value = 1,
+		untradeable = true
 	});
 	GlobalItems.Add("lcdscreen", new ItemInfo
 	{
@@ -6638,6 +7283,7 @@ public static void SetupItems()
 		weight = 0.1f,
 		rec = new Recognition(7),
 		destroyAtZeroCondition = true,
+		tags = "material",
 		value = 2
 	});
 	GlobalItems.Add("autoinjector", new ItemInfo
@@ -6646,6 +7292,7 @@ public static void SetupItems()
 		weight = 0.1f,
 		rec = new Recognition(9),
 		destroyAtZeroCondition = true,
+		tags = "material",
 		value = 4
 	});
 	GlobalItems.Add("flexiglass", new ItemInfo
@@ -6654,7 +7301,9 @@ public static void SetupItems()
 		weight = 0.1f,
 		rec = new Recognition(4),
 		destroyAtZeroCondition = true,
-		value = 1
+		tags = "material",
+		value = 1,
+		untradeable = true
 	});
 	GlobalItems.Add("drillrepairkit", new ItemInfo
 	{
@@ -6662,6 +7311,7 @@ public static void SetupItems()
 		weight = 0.8f,
 		rec = new Recognition(8),
 		destroyAtZeroCondition = true,
+		tags = "material",
 		value = 10
 	});
 	GlobalItems.Add("firestarter", new ItemInfo
@@ -6674,6 +7324,7 @@ public static void SetupItems()
 			new CraftingQuality("firestarter", 3f)
 		},
 		destroyAtZeroCondition = true,
+		tags = "material",
 		value = 5
 	});
 	GlobalItems.Add("lighter", new ItemInfo
@@ -6686,6 +7337,7 @@ public static void SetupItems()
 			new CraftingQuality("firestarter", 100f)
 		},
 		destroyAtZeroCondition = true,
+		tags = "material",
 		value = 12
 	});
 	GlobalItems.Add("ryebulb", new ItemInfo
@@ -6696,18 +7348,20 @@ public static void SetupItems()
 		tags = "cangetwet",
 		rec = new Recognition(5),
 		destroyAtZeroCondition = true,
-		value = 0
+		value = 0,
+		untradeable = true
 	});
 	GlobalItems.Add("ryeflour", new ItemInfo
 	{
 		category = "custom",
 		weight = 0.5f,
 		decayMinutes = 300f,
-		tags = "cangetwet",
+		tags = "cangetwet,material",
 		rec = new Recognition(7),
 		qualities = new List<CraftingQuality> { "flour" },
 		destroyAtZeroCondition = true,
-		value = 2
+		value = 2,
+		untradeable = true
 	});
 	GlobalItems.Add("campfire", new ItemInfo
 	{
@@ -6722,7 +7376,8 @@ public static void SetupItems()
 			new CraftingQuality("heatsource", 20f)
 		},
 		tags = "cangetwet",
-		value = 0
+		value = 0,
+		untradeable = true
 	});
 	GlobalItems.Add("torch", new ItemInfo
 	{
@@ -6731,6 +7386,10 @@ public static void SetupItems()
 		slotRotation = -90f,
 		decayMinutes = 20f,
 		rec = new Recognition(3),
+		qualities = new List<CraftingQuality>
+		{
+			new CraftingQuality("firestarter", 5f)
+		},
 		tags = "cangetwet,backflip",
 		value = 6
 	});
@@ -6743,7 +7402,7 @@ public static void SetupItems()
 		usableOnLimb = true,
 		autoAttack = true,
 		destroyAtZeroCondition = true,
-		useAction = delegate(Body body, Item item)
+		useAction = (Body body, Item item) =>
 		{
 			if (body.Attack(new AttackInfo
 			{
@@ -6767,7 +7426,7 @@ public static void SetupItems()
 		rec = new Recognition(2),
 		value = 0,
 		tags = "tool,backflip",
-		useLimbAction = delegate(Limb limb, Item item)
+		useLimbAction = (Limb limb, Item item) =>
 		{
 			DoAmputate(item, limb);
 		},

@@ -10,8 +10,6 @@ namespace CUCoreLib.Registries
     public static class ConsoleCommandRegistry
     {
         private static readonly List<Command> RegisteredCommands = new List<Command>();
-
-        // Full game only: the Demo has no achievement guard, so cheat registration degrades to a normal command.
         private static readonly MethodInfo CheckForCheatsMethod =
             AccessTools.Method(typeof(ConsoleScript), "CheckForCheats");
 

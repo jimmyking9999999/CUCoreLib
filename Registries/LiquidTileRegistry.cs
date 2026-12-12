@@ -904,7 +904,6 @@ namespace CUCoreLib.Registries
 
         private static int GetMaxAssignedWorldByte()
         {
-            // A loop rather than Keys.Max: this runs on every fluid render pass, and LINQ allocates.
             var max = 0;
             foreach (var key in WorldByteToTileId.Keys)
                 if (key > max) max = key;
@@ -942,7 +941,6 @@ namespace CUCoreLib.Registries
             foreach (var id in RegisteredTiles.Keys.OrderBy(id => id, StringComparer.OrdinalIgnoreCase))
                 EnsureWorldByteAssigned(id);
 
-            // Generated cells use the local mapping; saved cells use the incoming mapping.
             var fluid = FluidManager.main != null ? FluidManager.main.fluid : null;
             if (fluid != null)
                 for (var x = 0; x < fluid.GetLength(0); x++)

@@ -138,7 +138,7 @@ namespace CUCoreLib.Helpers
             stacks.AddRange(from obj
                 in array.OfType<JObject>()
                 let liquidId = obj.Value<string>("liquidId")
-                where !string.IsNullOrWhiteSpace(liquidId) 
+                where !string.IsNullOrWhiteSpace(liquidId)
                 select new LiquidStack(liquidId, obj.Value<float?>("amount") ?? 0f));
 
             return stacks;
@@ -170,9 +170,9 @@ namespace CUCoreLib.Helpers
             if (array == null) return qualities;
 
             qualities.AddRange(from obj
-                in array.OfType<JObject>() 
+                in array.OfType<JObject>()
                 let id = obj.Value<string>("id")
-                where !string.IsNullOrWhiteSpace(id) 
+                where !string.IsNullOrWhiteSpace(id)
                 select new CraftingQuality(id, obj.Value<float?>("amount") ?? 1f));
 
             return qualities;
@@ -295,10 +295,7 @@ namespace CUCoreLib.Helpers
             var texture = sprite.texture;
             if (texture == null) return null;
 
-            // Sprites are frequently sliced from shared sheets, so encode only the
-            // sprite's own rect; encoding sprite.texture would re-embed the whole
-            // sheet once per slice. A full-texture or unusable rect falls back to
-            // the legacy whole-texture path.
+            // Encode only the sprite's own rect instead of texture
             var rect = sprite.rect;
             var x = Mathf.Clamp(Mathf.FloorToInt(rect.x), 0, texture.width);
             var y = Mathf.Clamp(Mathf.FloorToInt(rect.y), 0, texture.height);
@@ -352,7 +349,6 @@ namespace CUCoreLib.Helpers
             }
             catch
             {
-                // Last resort: the un-cropped texture still round-trips, just larger.
                 return WriteTexture(texture);
             }
             finally
@@ -414,10 +410,7 @@ namespace CUCoreLib.Helpers
             }
         }
 
-        // Identifies the pixel payload of a sprite: same texture, rect, pixels-per-
-        // unit and pivot produce an identical wire payload, so one entry can serve
-        // every sprite sharing them. Sprite names are deliberately excluded (they
-        // are cosmetic and the first writer wins).
+        // Identifies the pixel payload of a sprite
         private readonly struct SpritePayloadKey : IEquatable<SpritePayloadKey>
         {
             private SpritePayloadKey(int textureId, float x, float y, float width, float height, float ppu,

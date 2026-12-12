@@ -28,5 +28,10 @@ namespace CUCoreLib.Helpers
         {
             return StatusRegistry.Get(body).Get<BodyFormulaData>();
         }
+
+        internal static BodyFormulaData PeekBodyFormulaData(this Body body)
+        {
+            return StatusRegistry.TryGet(body, out BodyFormulaData data) ? data : BodyFormulaData.Empty;
+        }
     }
 }

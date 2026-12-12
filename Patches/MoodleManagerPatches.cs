@@ -15,8 +15,6 @@ namespace CUCoreLib.Patches
         private static readonly HashSet<string> WarnedOutOfRangeIntensities =
             new HashSet<string>(StringComparer.Ordinal);
 
-        // Vanilla indexes backgroundIcons[intensity] without bounds checks; any mod passing a bad
-        // intensity would otherwise throw from MoodleManager.Update every frame.
         [HarmonyPatch(typeof(MoodleManager), "AddMoodle")]
         [HarmonyPrefix]
         private static bool GuardAddMoodleIntensity(MoodleManager __instance, int intensity, string icon)

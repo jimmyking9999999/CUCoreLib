@@ -11,9 +11,7 @@ using UnityEngine;
 namespace CUCoreLib.Patches
 {
     /// <summary>
-    /// Optional integration for QoL Unknown's multiplayer client-inventory restore.
-    /// QoL stores vanilla save JSON, but its restore path used Resources.Load directly; that cannot find
-    /// CUCoreLib's runtime custom-item templates and silently drops those entries.
+    /// Optional integration for QoL Unknown's multiplayer client-inventory restore
     /// </summary>
     internal static class QoLUnknownCompatibilityPatches
     {

@@ -169,8 +169,6 @@ namespace CUCoreLib.Registries
             ApplyAll();
         }
 
-        // Mirrors PreRunScript.ApplyPreset: everything resets, then the preset's own defaults apply.
-        // They are stored as values, so they save with the run and ride along in preset codes.
         internal static void ApplyPresetDefaults(string presetName)
         {
             Values.Clear();

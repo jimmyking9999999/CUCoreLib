@@ -24,6 +24,7 @@ namespace CUCoreLib.Registries
             new Dictionary<string, string>(StringComparer.Ordinal);
 
         private static readonly HashSet<string> WarnedInvalidIconIds = new HashSet<string>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, Sprite> IconSpritesByName = new Dictionary<string, Sprite>(StringComparer.Ordinal);
         private static readonly HashSet<string> WarnedInvalidIntensities = new HashSet<string>(StringComparer.Ordinal);
         private static readonly HashSet<string> WarnedMissingSpriteMoodles = new HashSet<string>(StringComparer.Ordinal);
         private static readonly HashSet<string> WarnedMissingAnimatedMoodles =
@@ -270,6 +271,7 @@ namespace CUCoreLib.Registries
                     ["chippedOnly"] = moodle.Definition.ChippedOnly,
                     ["important"] = moodle.Definition.Important,
                     ["iconId"] = moodle.IconSprite != null ? moodle.IconSprite.name : moodle.IconId ?? string.Empty,
+                    ["iconIsSprite"] = moodle.IconSprite != null,
                     ["animationId"] = moodle.AnimationId ?? string.Empty,
                     ["holdSeconds"] = Mathf.Max(0.05f, moodle.ExpiresAt - Time.unscaledTime)
                 });
@@ -286,6 +288,7 @@ namespace CUCoreLib.Registries
             var queued = snapshot["queued"] as JArray;
             if (queued == null) return;
 
+            var previous = new Dictionary<string, QueuedMoodle>(QueuedMoodles, StringComparer.Ordinal);
             QueuedMoodles.Clear();
             foreach (var token in queued)
             {
@@ -298,7 +301,13 @@ namespace CUCoreLib.Registries
                 if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(iconId) ||
                     string.IsNullOrWhiteSpace(name)) continue;
 
-                QueuedMoodles.TryGetValue(key, out var localMoodle);
+                previous.TryGetValue(key, out var localMoodle);
+                var iconSprite = localMoodle?.IconSprite;
+                if (iconSprite == null && (obj.Value<bool?>("iconIsSprite") ?? false))
+                {
+                    iconSprite = ResolveIconSpriteByName(iconId);
+                    if (iconSprite == null) continue;
+                }
                 QueueMoodle(
                     key,
                     new StatusMoodleDefinition
@@ -310,7 +319,7 @@ namespace CUCoreLib.Registries
                         ChippedOnly = obj.Value<bool?>("chippedOnly") ?? false,
                         Important = obj.Value<bool?>("important") ?? true
                     },
-                    localMoodle?.IconSprite,
+                    iconSprite,
                     iconId,
                     obj.Value<float?>("holdSeconds") ?? DefaultHoldSeconds,
                     obj.Value<string>("animationId"));
@@ -329,6 +338,8 @@ namespace CUCoreLib.Registries
 
             if (iconSprite == null && string.IsNullOrWhiteSpace(iconId)) return;
 
+            if (iconSprite != null) IconSpritesByName[iconSprite.name] = iconSprite;
+
             var resolvedKey = string.IsNullOrWhiteSpace(key)
                 ? BuildQueueKey(definition, iconSprite, iconId)
                 : key.Trim();
@@ -341,6 +352,24 @@ namespace CUCoreLib.Registries
                 ExpiresAt = Time.unscaledTime + Mathf.Max(holdSeconds, 0.05f),
                 AnimationId = animationId
             };
+        }
+
+        private static Sprite ResolveIconSpriteByName(string spriteName)
+        {
+            // 1 scene-wide scan / unknown name
+            // On snapshot apply
+            if (IconSpritesByName.TryGetValue(spriteName, out var cached) && cached != null) return cached;
+
+            Sprite found = null;
+            foreach (var sprite in Resources.FindObjectsOfTypeAll<Sprite>())
+                if (sprite != null && sprite.name == spriteName)
+                {
+                    found = sprite;
+                    break;
+                }
+
+            if (found != null) IconSpritesByName[spriteName] = found;
+            return found;
         }
 
         private static string BuildQueueKey(StatusMoodleDefinition definition, Sprite iconSprite, string iconId)

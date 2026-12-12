@@ -7,6 +7,8 @@ namespace CUCoreLib.Data
     [StatusOptions(Key = "cucorelib.bodyFormulaData", SaveEnabled = true)]
     internal sealed class BodyFormulaData : BodyStatus
     {
+        internal static readonly BodyFormulaData Empty = new BodyFormulaData();
+
         public Dictionary<string, float> BloodPressure = new Dictionary<string, float>();
         public Dictionary<string, float> HeartRate = new Dictionary<string, float>();
         public Dictionary<string, float> RespiratoryRate = new Dictionary<string, float>();
@@ -36,7 +38,9 @@ namespace CUCoreLib.Data
                 return 0f;
             }
 
-            return contributions.Values.Sum();
+            var sum = 0f;
+            foreach (var value in contributions.Values) sum += value;
+            return sum;
         }
 
         private static bool HasContributions(Dictionary<string, float> contributions)

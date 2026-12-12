@@ -28,10 +28,16 @@ namespace CUCoreLib.Patches
 
             if (_installed) return;
 
+            if (MultiplayerApi.ResolveKrokMpType(BodyExtensionsTypeName) == null)
+            {
+                ScheduleRetry(harmony);
+                return;
+            }
+
             var resetHealth = ResolveResetHealth();
             if (resetHealth == null)
             {
-                ScheduleRetry(harmony);
+                _installed = true;
                 return;
             }
 
@@ -63,7 +69,7 @@ namespace CUCoreLib.Patches
 
             PlayerEventPatches.NotifyHeal(__0);
         }
-        
+
         private static void RegisterHealHandler()
         {
             if (_handlerRegistered) return;
@@ -81,11 +87,22 @@ namespace CUCoreLib.Patches
 
         private static MethodInfo ResolveResetHealth()
         {
+            // MP update added an overload, gotta use more reflection
             var type = MultiplayerApi.ResolveKrokMpType(BodyExtensionsTypeName);
             if (type == null) return null;
 
-            var method = AccessTools.Method(type, "ResetHealth", new[] { typeof(Body), typeof(bool) });
-            return method != null && method.IsStatic ? method : null;
+            MethodInfo best = null;
+            foreach (var method in AccessTools.GetDeclaredMethods(type))
+            {
+                if (!method.IsStatic || method.Name != "ResetHealth") continue;
+
+                var parameters = method.GetParameters();
+                if (parameters.Length == 0 || parameters[0].ParameterType != typeof(Body)) continue;
+                if (best == null || parameters.Length > best.GetParameters().Length) best = method;
+            }
+
+
+            return best;
         }
 
         private static void ScheduleRetry(Harmony harmony)

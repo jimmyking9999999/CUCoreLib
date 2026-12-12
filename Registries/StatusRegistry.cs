@@ -32,6 +32,13 @@ namespace CUCoreLib.Registries
             return body == null ? null : BodyStatuses.GetValue(body, _ => new BodyStatusCollection());
         }
 
+        internal static bool TryGet<TStatus>(Body body, out TStatus status) where TStatus : BodyStatus
+        {
+            status = null;
+            return body != null && BodyStatuses.TryGetValue(body, out var collection) &&
+                   collection.TryGet(out status);
+        }
+
         internal static LimbStatusCollection Get(Limb limb)
         {
             return limb == null ? null : LimbStatuses.GetValue(limb, _ => new LimbStatusCollection());
@@ -271,12 +278,15 @@ namespace CUCoreLib.Registries
             }
         }
 
-        private static StatusBase RestoreStatusData(StatusBase status, Type type, JObject data)
-        {
-            var serializer = JsonSerializer.CreateDefault(new JsonSerializerSettings
+        private static readonly JsonSerializer RestoreSerializer = JsonSerializer.CreateDefault(
+            new JsonSerializerSettings
             {
                 ObjectCreationHandling = ObjectCreationHandling.Replace
             });
+
+        private static StatusBase RestoreStatusData(StatusBase status, Type type, JObject data)
+        {
+            var serializer = RestoreSerializer;
             if (status == null) return (StatusBase)data.ToObject(type, serializer);
 
             using (var reader = data.CreateReader()) serializer.Populate(reader, status);
@@ -294,6 +304,13 @@ namespace CUCoreLib.Registries
                 _entries.TryGetValue(type, out var status);
                 var restored = (BodyStatus)RestoreStatusData(status, type, data);
                 if (restored != null) _entries[type] = restored;
+            }
+
+            public bool TryGet<TStatus>(out TStatus status) where TStatus : BodyStatus
+            {
+                var found = _entries.TryGetValue(typeof(TStatus), out var value);
+                status = found ? (TStatus)value : null;
+                return found;
             }
 
             public TStatus Get<TStatus>() where TStatus : BodyStatus, new()

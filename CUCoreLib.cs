@@ -156,7 +156,6 @@ namespace CUCoreLib
             FileLoader.Initialize(Logger);
             LocaleLoader.Initialize(Logger);
             LaunchOverrideManager.Initialize();
-            DebugWatchService.Initialize();
             ContentReloadManager.Initialize();
             SaveRegistry.RegisterBuiltIns();
             LiquidTileRegistry.RegisterBuiltIns();

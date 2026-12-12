@@ -125,7 +125,6 @@ namespace CUCoreLib.Patches
                     candidate != null && candidate.Id == setting.name);
                 if (option == null) continue;
 
-                // CreateSetting has no side effects; DefaultSettings() would re-link config sync to throwaway settings.
                 setting.SetValue(option.CreateSetting().GetValue());
                 setting.Apply();
             }

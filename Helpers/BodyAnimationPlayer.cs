@@ -89,13 +89,13 @@ namespace CUCoreLib.Helpers
                 return;
             }
 
-            var completedBodies = new List<int>();
+            List<int> completedBodies = null;
             foreach (var pair in PlaybackByBodyId)
             {
                 var state = pair.Value;
                 if (state == null || state.Body == null || state.Body.bodyAnimator == null || state.Body.armsAnimator == null)
                 {
-                    completedBodies.Add(pair.Key);
+                    (completedBodies ?? (completedBodies = new List<int>())).Add(pair.Key);
                     continue;
                 }
 
@@ -116,9 +116,11 @@ namespace CUCoreLib.Helpers
                 }
                 else if (elapsed >= state.Duration)
                 {
-                    completedBodies.Add(pair.Key);
+                    (completedBodies ?? (completedBodies = new List<int>())).Add(pair.Key);
                 }
             }
+
+            if (completedBodies == null) return;
 
             foreach (int bodyId in completedBodies)
             {

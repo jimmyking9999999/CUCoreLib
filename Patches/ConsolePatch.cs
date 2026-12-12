@@ -30,7 +30,6 @@ namespace CUCoreLib.Patches
             RefreshCustomSpawnAutofill();
             RefreshAddLiquidAutofill();
             RefreshFloodFillAutofill();
-            RefreshDebugWatchAutofill();
             RefreshReloadContentAutofill();
             RefreshCreateLocaleAutofill();
             RefreshSetTileAutofill();
@@ -245,8 +244,6 @@ namespace CUCoreLib.Patches
             KrokMpHealPatches.CloseHealWindow();
         }
 
-        // The window also closes from a finalizer: KrokMP can fail a command from its own prefix,
-        // which skips the original and leaves the postfix uncalled.
         [HarmonyPatch(typeof(ConsoleScript), "TryExecuteCommand")]
         [HarmonyFinalizer]
         private static Exception CloseHealWindowOnFailure(Exception __exception)
@@ -312,7 +309,6 @@ namespace CUCoreLib.Patches
             var resolvesLocally = body != null &&
                                   IsCustomStatusField(StatusRegistry.EnumerateBodyStatuses(body), args[1]);
 
-            // No explicit target and not a custom status on the local body: leave it to vanilla (unchanged).
             if (!resolvesLocally && string.IsNullOrWhiteSpace(target)) return false;
 
             DispatchStatusField(console, "body", args[1], args[2], target);
@@ -436,7 +432,7 @@ namespace CUCoreLib.Patches
 
             if (string.IsNullOrWhiteSpace(target))
             {
-                // No explicit target: the sender's own body for a forwarded client write, else the local player.
+                // No explicit target
                 Body senderBody;
                 if (senderClientId != 0u && MultiplayerApi.TryGetBodyFromClientId(senderClientId, out senderBody) &&
                     senderBody != null)
@@ -900,15 +896,6 @@ namespace CUCoreLib.Patches
             };
         }
 
-        private static Dictionary<int, List<string>> BuildDebugWatchAutofill()
-        {
-            return new Dictionary<int, List<string>>
-            {
-                { 0, DebugWatchService.GetRootAutofill().ToList() },
-                { 1, DebugWatchService.GetAvailableWatchNames().ToList() }
-            };
-        }
-
         private static void RefreshReloadContentAutofill()
         {
             var reloadContentCommand = ConsoleScript.SearchExact("reloadcontent");
@@ -931,14 +918,6 @@ namespace CUCoreLib.Patches
             if (createLocaleCommand == null) return;
 
             createLocaleCommand.argAutofill = BuildCreateLocaleAutofill();
-        }
-
-        private static void RefreshDebugWatchAutofill()
-        {
-            var debugWatchCommand = ConsoleScript.SearchExact("debugwatch");
-            if (debugWatchCommand == null) return;
-
-            debugWatchCommand.argAutofill = BuildDebugWatchAutofill();
         }
 
         private static string FindBestMatch(string query)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using BepInEx.Bootstrap;
 using CUCoreLib.Helpers;
 using CUCoreLib.Networking;
@@ -28,6 +29,7 @@ namespace CUCoreLib.Patches
         private static bool _liquidRegistryPatched;
         private static bool _craftAttemptPatched;
         private static bool _forceWearPatched;
+        private static bool _resourceLoadPatched;
         private static FieldInfo _craftAttemptRecipeField;
         private static List<string> _canonicalLiquidOrder;
         private static MethodInfo _serverEnsureItemNetworkRegisteredMethod;
@@ -111,6 +113,23 @@ namespace CUCoreLib.Patches
                 }
             }
 
+            if (!_resourceLoadPatched)
+            {
+                // Double check traders. Shouldn't be used, but alas
+                var traderPinLogType = ResolveLoadedType("Together.TraderPinLog");
+                var conType = ResolveLoadedType("Together.Con");
+                var targets = new[]
+                {
+                    traderPinLogType != null ? AccessTools.Method(traderPinLogType, "LogRefreshFault") : null,
+                    conType != null ? AccessTools.Method(conType, "SpawnThingOnPlayer") : null
+                };
+                foreach (var target in targets.Where(target => target != null))
+                    harmony.Patch(target,
+                        transpiler: new HarmonyMethod(typeof(KrokMpCompatibilityPatches),
+                            nameof(ResourceLoad_Transpiler)));
+                _resourceLoadPatched = targets.Any(target => target != null);
+            }
+
             if (!_syncInfoPatched && !_liquidRegistryPatched && !_craftAttemptPatched)
             {
                 ScheduleRetry(harmony);
@@ -120,6 +139,33 @@ namespace CUCoreLib.Patches
             _installed = true;
             RefreshLiquidRegistry();
             CUCoreLibPlugin.Log?.LogInfo("CUCoreLib, with friends!");
+        }
+
+        private static IEnumerable<CodeInstruction> ResourceLoad_Transpiler(IEnumerable<CodeInstruction> instructions)
+        {
+            var resourcesLoad = AccessTools.Method(typeof(Resources), nameof(Resources.Load), new[] { typeof(string) });
+            var instantiate = AccessTools.Method(typeof(UnityEngine.Object), nameof(UnityEngine.Object.Instantiate),
+                new[] { typeof(UnityEngine.Object), typeof(Vector3), typeof(Quaternion) });
+
+            foreach (var instruction in instructions)
+            {
+                if (instruction.Calls(resourcesLoad))
+                    yield return new CodeInstruction(OpCodes.Call,
+                        AccessTools.Method(typeof(CustomInstantiate), nameof(CustomInstantiate.ResolveSavedResource)));
+                else if (instruction.Calls(instantiate))
+                    yield return new CodeInstruction(OpCodes.Call,
+                        AccessTools.Method(typeof(KrokMpCompatibilityPatches), nameof(InstantiateResolvedResource)));
+                else
+                    yield return instruction;
+            }
+        }
+
+        private static UnityEngine.Object InstantiateResolvedResource(UnityEngine.Object original, Vector3 position,
+            Quaternion rotation)
+        {
+            return original is GameObject template && !template.activeSelf
+                ? CustomInstantiate.InstantiateAndActivate(original, position, rotation)
+                : UnityEngine.Object.Instantiate(original, position, rotation);
         }
 
         internal static void SetCanonicalLiquidOrder(List<string> order)

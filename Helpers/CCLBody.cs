@@ -22,7 +22,7 @@ namespace CUCoreLib.Helpers
     ///         <term>Handling CCLBody</term>
     ///         <description>
     ///             If you have multiple objects that modify the same field in this class you'll need to have a helper function to handle changing the values.<br/>
-    ///             Avoid writing multiple times with the same value, every call requires resolving the calling assembly.
+    ///             Avoid writing multiple times with the same value.
     ///         </description>
     ///     </item>
     /// </list>
@@ -68,8 +68,10 @@ namespace CUCoreLib.Helpers
         /// </remarks>
         public static float BloodPressure
         {
-            get => GetValue(data => data.BloodPressure);
-            set => SetValue(value, data => data.BloodPressure);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            get => GetValue(Assembly.GetCallingAssembly(), data => data.BloodPressure);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            set => SetValue(Assembly.GetCallingAssembly(), value, data => data.BloodPressure);
         }
 
         /// <summary>
@@ -80,8 +82,10 @@ namespace CUCoreLib.Helpers
         /// </remarks>
         public static float HeartRate
         {
-            get => GetValue(data => data.HeartRate);
-            set => SetValue(value, data => data.HeartRate);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            get => GetValue(Assembly.GetCallingAssembly(), data => data.HeartRate);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            set => SetValue(Assembly.GetCallingAssembly(), value, data => data.HeartRate);
         }
 
         /// <summary>
@@ -93,8 +97,10 @@ namespace CUCoreLib.Helpers
         /// </remarks>
         public static float RespiratoryRate
         {
-            get => GetValue(data => data.RespiratoryRate);
-            set => SetValue(value, data => data.RespiratoryRate);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            get => GetValue(Assembly.GetCallingAssembly(), data => data.RespiratoryRate);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            set => SetValue(Assembly.GetCallingAssembly(), value, data => data.RespiratoryRate);
         }
 
         /// <summary>
@@ -105,8 +111,10 @@ namespace CUCoreLib.Helpers
         /// </remarks>
         public static float MaxEncumberance
         {
-            get => GetValue(data => data.MaxEncumberance);
-            set => SetValue(value, data => data.MaxEncumberance);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            get => GetValue(Assembly.GetCallingAssembly(), data => data.MaxEncumberance);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            set => SetValue(Assembly.GetCallingAssembly(), value, data => data.MaxEncumberance);
         }
 
         /// <summary>
@@ -117,8 +125,10 @@ namespace CUCoreLib.Helpers
         /// </remarks>
         public static float TotalEncumberance
         {
-            get => GetValue(data => data.TotalEncumberance);
-            set => SetValue(value, data => data.TotalEncumberance);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            get => GetValue(Assembly.GetCallingAssembly(), data => data.TotalEncumberance);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            set => SetValue(Assembly.GetCallingAssembly(), value, data => data.TotalEncumberance);
         }
 
         /// <summary>
@@ -129,8 +139,10 @@ namespace CUCoreLib.Helpers
         /// </remarks>
         public static float Immunity
         {
-            get => GetValue(data => data.Immunity);
-            set => SetValue(value, data => data.Immunity);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            get => GetValue(Assembly.GetCallingAssembly(), data => data.Immunity);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            set => SetValue(Assembly.GetCallingAssembly(), value, data => data.Immunity);
         }
 
         /// <summary>
@@ -141,8 +153,10 @@ namespace CUCoreLib.Helpers
         /// </remarks>
         public static float MaxSpeed
         {
-            get => GetValue(data => data.MaxSpeed);
-            set => SetValue(value, data => data.MaxSpeed);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            get => GetValue(Assembly.GetCallingAssembly(), data => data.MaxSpeed);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            set => SetValue(Assembly.GetCallingAssembly(), value, data => data.MaxSpeed);
         }
 
         /// <summary>
@@ -153,8 +167,10 @@ namespace CUCoreLib.Helpers
         /// </remarks>
         public static float JumpSpeed
         {
-            get => GetValue(data => data.JumpSpeed);
-            set => SetValue(value, data => data.JumpSpeed);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            get => GetValue(Assembly.GetCallingAssembly(), data => data.JumpSpeed);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            set => SetValue(Assembly.GetCallingAssembly(), value, data => data.JumpSpeed);
         }
 
         /// <summary>
@@ -165,12 +181,13 @@ namespace CUCoreLib.Helpers
         /// </remarks>
         public static float AveragePain
         {
-            get => GetValue(data => data.AveragePain);
-            set => SetValue(value, data => data.AveragePain);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            get => GetValue(Assembly.GetCallingAssembly(), data => data.AveragePain);
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            set => SetValue(Assembly.GetCallingAssembly(), value, data => data.AveragePain);
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private static float GetValue(System.Func<BodyFormulaData, Dictionary<string, float>> selector)
+        private static float GetValue(Assembly caller, System.Func<BodyFormulaData, Dictionary<string, float>> selector)
         {
             BodyFormulaData data = GetData();
             if (data == null)
@@ -179,12 +196,11 @@ namespace CUCoreLib.Helpers
             }
 
             Dictionary<string, float> contributions = selector(data);
-            string callerKey = ResolveCallerKey();
+            string callerKey = ResolveCallerKey(caller);
             return contributions.TryGetValue(callerKey, out float value) ? value : 0f;
         }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void SetValue(float value, System.Func<BodyFormulaData, Dictionary<string, float>> selector)
+        private static void SetValue(Assembly caller, float value, System.Func<BodyFormulaData, Dictionary<string, float>> selector)
         {
             BodyFormulaData data = GetData();
             if (data == null)
@@ -193,7 +209,7 @@ namespace CUCoreLib.Helpers
             }
 
             Dictionary<string, float> contributions = selector(data);
-            string callerKey = ResolveCallerKey();
+            string callerKey = ResolveCallerKey(caller);
             contributions[callerKey] = value;
         }
 
@@ -214,8 +230,27 @@ namespace CUCoreLib.Helpers
             return MultiplayerApi.TryGetLocalBody(out var body) ? body : null;
         }
 
+        private static readonly Dictionary<Assembly, string> CallerKeys = new Dictionary<Assembly, string>();
+
+        private static string ResolveCallerKey(Assembly caller)
+        {
+            if (caller != null && caller != typeof(CCLBody).Assembly)
+            {
+                if (!CallerKeys.TryGetValue(caller, out string key))
+                {
+                    key = caller.GetName().Name ?? caller.FullName ?? "external";
+                    CallerKeys[caller] = key;
+                }
+
+                return key;
+            }
+
+            return ResolveCallerKeyFromStack();
+        }
+
+        // Slow path, only when the calling assembly is CUCoreLib itself.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static string ResolveCallerKey()
+        private static string ResolveCallerKeyFromStack()
         {
             Assembly currentAssembly = typeof(CCLBody).Assembly;
             StackTrace trace = new StackTrace();

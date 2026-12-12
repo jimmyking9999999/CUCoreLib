@@ -284,11 +284,8 @@ function ingredientCode(ingredient: Ingredient): string {
 
   if (ingredient.mode === "specific") {
     props.push(`specificId = "${escapeCsharp(ingredient.id)}"`);
-    // Minimum condition for items (vanilla default 0.9 needs no argument), mL for liquids
     constructorArg = !ingredient.isLiquid && Number(ingredient.amount) === 0.9 ? "" : `(${amount})`;
   } else {
-    // The number is the required quality level; the constructor argument is minimum condition, so allow any
-    // Level 1 (any item with the quality) is the default, so vanilla writes just the ID
     props.push(Number(ingredient.amount) === 1
       ? `quality = "${escapeCsharp(ingredient.id)}"`
       : `quality = new CraftingQuality("${escapeCsharp(ingredient.id)}", ${amount})`);

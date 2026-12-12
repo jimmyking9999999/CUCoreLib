@@ -80,6 +80,7 @@ namespace CUCoreLib.Networking
         private static MethodInfo _createNamedWriterMethod;
         private static MethodInfo _clientSendMethod;
         private static MethodInfo _serverSendToMethod;
+        private static Type _serverSendToClientIdType;
         private static MethodInfo _serverSendToClientsMethod;
         private static MethodInfo _registerCustomServerReceiverMethod;
         private static MethodInfo _registerCustomClientReceiverMethod;
@@ -385,8 +386,7 @@ namespace CUCoreLib.Networking
 
             if (IsServer) return Deliver(name, target, token, reliable);
 
-            // Clients cannot reach each other, so the host does the routing. Always reliable: losing
-            // this hop would lose the send for everyone it covers.
+            // Clients cannot reach each other, so the host does the routing
             var envelope = new JObject
             {
                 ["channel"] = name,
@@ -629,7 +629,7 @@ namespace CUCoreLib.Networking
                         new[]
                         {
                             delivery, writer,
-                            ConvertClientId(clientId, _serverSendToMethod.GetParameters()[2].ParameterType)
+                            ConvertClientId(clientId, _serverSendToClientIdType)
                         });
                     return true;
                 }
@@ -940,6 +940,7 @@ namespace CUCoreLib.Networking
                 new[] { _deliveryMethodType, _writerType });
             _serverSendToMethod = ResolveMethod(_netType, new[] { "Server_SendTo" },
                 new[] { _deliveryMethodType, _writerType, typeof(uint) });
+            _serverSendToClientIdType = _serverSendToMethod?.GetParameters()[2].ParameterType;
             _serverSendToClientsMethod = ResolveSendToClientsMethod(_netType, _deliveryMethodType, _writerType);
             _registerCustomServerReceiverMethod = ResolveMethod(_mpType,
                 new[] { "RegisterCustomServerReceiver" }, new[] { typeof(string), null });

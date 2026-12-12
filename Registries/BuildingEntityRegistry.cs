@@ -741,7 +741,7 @@ namespace CUCoreLib.Registries
                     normalized = "barbedwirefence";
                     break;
             }
-            // TODO add more, add to documentation, and allow mods to specify 
+            // TODO add more, add to documentation, and allow mods to specify
             // - custom sound references
             // - exact buildingentity names as references
             // - tiles, for their sounds too
@@ -787,8 +787,8 @@ namespace CUCoreLib.Registries
 
             if (definition.LayerEnum.HasValue) return (int)definition.LayerEnum.Value;
 
-            // Vanilla glowplants use Descriptor (layer 10): it remains visible
-            // to hover/attack queries without becoming a player platform.
+            // Vanilla glowplants use Descriptor (layer 10)
+            // Attacking works, but not colliding
             if (definition.CopyGlowPlantLayer)
             {
                 var glowplant = Resources.Load<GameObject>("glowplant");
