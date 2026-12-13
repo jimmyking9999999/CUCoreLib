@@ -143,9 +143,9 @@ namespace CUCoreLib.Patches
 
         private static IEnumerable<CodeInstruction> ResourceLoad_Transpiler(IEnumerable<CodeInstruction> instructions)
         {
-            var resourcesLoad = AccessTools.Method(typeof(Resources), nameof(Resources.Load), new[] { typeof(string) });
-            var instantiate = AccessTools.Method(typeof(UnityEngine.Object), nameof(UnityEngine.Object.Instantiate),
-                new[] { typeof(UnityEngine.Object), typeof(Vector3), typeof(Quaternion) });
+            var resourcesLoad = SymbolExtensions.GetMethodInfo(() => Resources.Load(default(string)));
+            var instantiate = SymbolExtensions.GetMethodInfo(() =>
+                UnityEngine.Object.Instantiate(default(UnityEngine.Object), default(Vector3), default(Quaternion)));
 
             foreach (var instruction in instructions)
             {

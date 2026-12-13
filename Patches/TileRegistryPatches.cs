@@ -17,6 +17,8 @@ namespace CUCoreLib.Patches
         [HarmonyPostfix]
         private static IEnumerator TrackTerrainGeneration(IEnumerator __result)
         {
+            // Defensive coding (x2)! :3c
+            if (__result == null) yield break;
             _generatingTerrain = true;
             _generatedTileOres = false;
             try
