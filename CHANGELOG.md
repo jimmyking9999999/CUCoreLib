@@ -10,7 +10,7 @@ I figured that this would be nice to have, as to easily take a look at everythin
 # v1.2.1 (Nightly)
 
 ### New Stuff!
--
+- Expanded the `GunProperties` registry
 
 ### Changes
 - Removed `debugwatch`

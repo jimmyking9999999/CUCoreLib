@@ -823,6 +823,77 @@ namespace CUCoreLib.Data
         /// </summary>
         public Vector2? MuzzleOffset;
 
+        /// <summary>
+        /// Whether the pistol template's laser sight is shown. False to remove.
+        /// </summary>
+        public bool? LaserSight;
+
+        /// <summary>
+        /// Optional laser sight (or any child) sprite.
+        /// </summary>
+        public Sprite LaserSprite;
+
+        /// <summary>
+        /// Optional laser sight tint. Null for vanilla.
+        /// </summary>
+        public Color? LaserColor;
+
+        /// <summary>
+        /// Local offset for the laser sight transform.
+        /// </summary>
+        public Vector2? LaserOffset;
+
+        /// <summary>
+        /// Whether firing emits the muzzle flash particle. False to remove.
+        /// </summary>
+        public bool? MuzzleFlash;
+
+        /// <summary>
+        /// Optional muzzle flash colour.
+        /// </summary>
+        public Color? MuzzleFlashColor;
+
+        /// <summary>
+        /// Optional muzzle flash particle size.
+        /// </summary>
+        public float? MuzzleFlashSize;
+
+        /// <summary>
+        /// Optional muzzle flash lifetime in seconds. Vanilla pistol is 0.08.
+        /// </summary>
+        public float? MuzzleFlashLifetime;
+
+        /// <summary>
+        /// Multiplier on the vanilla jam chance (which scales with condition and wetness).
+        /// </summary>
+        public float? JamChanceMultiplier;
+
+        /// <summary>
+        /// Fixed jam chance (0-1) that replaces the vanilla condition/wetness formula. Applied before
+        /// <see cref="JamChanceMultiplier"/>.
+        /// </summary>
+        public float? JamChanceOverride;
+
+        /// <param name = "info">
+        /// The shot about to be traced. Edit it in place (pos, dir, damage, forceHead, ...).
+        /// </param>
+        /// <param name = "gun">
+        /// The GunScript firing the shot.
+        /// </param>
+        /// <param name = "body">
+        /// The player holding the gun.
+        /// </param>
+        /// <param name = "shotIndex">
+        /// Index of this pellet within the current trigger pull (0 to ShotsPerFire - 1).
+        /// </param>
+        public delegate void ModifyShotDele(FireInfo info, GunScript gun, Body body, int shotIndex);
+
+        /// <summary>
+        /// Called for every pellet the gun fires, before it is traced, to edit its FireInfo.
+        /// </summary>
+        [JsonIgnore]
+        public ModifyShotDele ModifyShot = null;
+
         /// <param name = "PassState">
         /// A object reference(T**) to send to a AfterAttackDele delegate.
         /// </param>

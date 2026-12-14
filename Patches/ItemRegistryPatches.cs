@@ -730,6 +730,35 @@ namespace CUCoreLib.Patches
             ApplyGunTransformOffset(gun.barrel, properties.BarrelOffset);
             ApplyGunTransformOffset(gun.muzzleParticle != null ? gun.muzzleParticle.transform : null,
                 properties.MuzzleOffset);
+
+            var laser = gun.transform.Find("Laser");
+            if (laser != null)
+            {
+                if (properties.LaserSight.HasValue) laser.gameObject.SetActive(properties.LaserSight.Value);
+                ApplyGunTransformOffset(laser, properties.LaserOffset);
+                var laserRenderer = laser.GetComponent<SpriteRenderer>();
+                if (laserRenderer != null)
+                {
+                    if (properties.LaserSprite != null) laserRenderer.sprite = properties.LaserSprite;
+                    if (properties.LaserColor.HasValue) laserRenderer.color = properties.LaserColor.Value;
+                }
+            }
+
+            var flash = gun.muzzleParticle;
+            if (flash != null)
+            {
+                // Fire() always calls Play(), so turning emission off hides the flash. Tada!
+                if (properties.MuzzleFlash.HasValue)
+                {
+                    var emission = flash.emission;
+                    emission.enabled = properties.MuzzleFlash.Value;
+                }
+
+                var main = flash.main;
+                if (properties.MuzzleFlashColor.HasValue) main.startColor = properties.MuzzleFlashColor.Value;
+                if (properties.MuzzleFlashSize.HasValue) main.startSize = properties.MuzzleFlashSize.Value;
+                if (properties.MuzzleFlashLifetime.HasValue) main.startLifetime = properties.MuzzleFlashLifetime.Value;
+            }
         }
 
         private static void ApplyGunTransformOffset(Transform target, Vector2? requestedOffset)
@@ -1049,6 +1078,56 @@ namespace CUCoreLib.Patches
             var item = __instance.GetComponent<Item>();
             if (ItemRegistry.TryGetCustomInfo(item, out var info) && info.Syringe != null)
                 __result = info.Syringe.AutoFill;
+        }
+
+        [HarmonyPatch]
+        [AppliesToBuild(GameBuild.Full)]
+        private static class CustomGunPatches
+        {
+            [HarmonyPatch(typeof(GunScript), nameof(GunScript.JamChance))]
+            [HarmonyPostfix]
+            private static void CustomGunJamChance(Item ___it, ref float __result)
+            {
+                if (!ItemRegistry.TryGetCustomInfo(___it, out var info) || info.Gun == null) return;
+
+                var gun = info.Gun;
+                if (gun.JamChanceOverride.HasValue) __result = gun.JamChanceOverride.Value;
+                if (gun.JamChanceMultiplier.HasValue) __result *= gun.JamChanceMultiplier.Value;
+            }
+
+            private static GunProperties firingGunProperties;
+            private static GunScript firingGun;
+            private static int firingShotIndex;
+
+            [HarmonyPatch(typeof(GunScript), nameof(GunScript.Fire))]
+            [HarmonyPrefix]
+            private static void BeginCustomGunFire(GunScript __instance, Item ___it)
+            {
+                firingGunProperties = null;
+                firingGun = null;
+                firingShotIndex = 0;
+                if (!ItemRegistry.TryGetCustomInfo(___it, out var info) || info.Gun?.ModifyShot == null) return;
+
+                firingGunProperties = info.Gun;
+                firingGun = __instance;
+            }
+
+            [HarmonyPatch(typeof(GunScript), nameof(GunScript.Fire))]
+            [HarmonyFinalizer]
+            private static void EndCustomGunFire()
+            {
+                firingGunProperties = null;
+                firingGun = null;
+            }
+
+            [HarmonyPatch(typeof(TurretScript), nameof(TurretScript.Shoot))]
+            [HarmonyPrefix]
+            private static void ModifyCustomGunShot(FireInfo info)
+            {
+                if (firingGunProperties == null || info == null) return;
+                firingGunProperties.ModifyShot(info, firingGun, PlayerCamera.main != null ? PlayerCamera.main.body : null,
+                    firingShotIndex++);
+            }
         }
 
         // GetItem Patch

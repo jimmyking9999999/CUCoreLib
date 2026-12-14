@@ -1309,6 +1309,17 @@ namespace CUCoreLib.Registries
                 result["barrelOffset"] = new JObject { ["x"] = gun.BarrelOffset.Value.x, ["y"] = gun.BarrelOffset.Value.y };
             if (gun.MuzzleOffset.HasValue)
                 result["muzzleOffset"] = new JObject { ["x"] = gun.MuzzleOffset.Value.x, ["y"] = gun.MuzzleOffset.Value.y };
+            if (gun.LaserSight.HasValue) result["laserSight"] = gun.LaserSight.Value;
+            if (gun.LaserSprite != null) result["laserSprite"] = NetworkSnapshotSerialization.WriteSprite(gun.LaserSprite);
+            if (gun.LaserColor.HasValue) result["laserColor"] = NetworkSnapshotSerialization.WriteColor(gun.LaserColor.Value);
+            if (gun.LaserOffset.HasValue)
+                result["laserOffset"] = new JObject { ["x"] = gun.LaserOffset.Value.x, ["y"] = gun.LaserOffset.Value.y };
+            if (gun.MuzzleFlash.HasValue) result["muzzleFlash"] = gun.MuzzleFlash.Value;
+            if (gun.MuzzleFlashColor.HasValue) result["muzzleFlashColor"] = NetworkSnapshotSerialization.WriteColor(gun.MuzzleFlashColor.Value);
+            if (gun.MuzzleFlashSize.HasValue) result["muzzleFlashSize"] = gun.MuzzleFlashSize.Value;
+            if (gun.MuzzleFlashLifetime.HasValue) result["muzzleFlashLifetime"] = gun.MuzzleFlashLifetime.Value;
+            if (gun.JamChanceMultiplier.HasValue) result["jamChanceMultiplier"] = gun.JamChanceMultiplier.Value;
+            if (gun.JamChanceOverride.HasValue) result["jamChanceOverride"] = gun.JamChanceOverride.Value;
 
             return result;
         }
@@ -1337,6 +1348,18 @@ namespace CUCoreLib.Registries
 
             gun.BarrelOffset = ReadNullableVector2(obj["barrelOffset"]);
             gun.MuzzleOffset = ReadNullableVector2(obj["muzzleOffset"]);
+            gun.LaserSight = obj.Value<bool?>("laserSight");
+            gun.LaserSprite = NetworkSnapshotSerialization.ReadSprite(obj["laserSprite"]);
+            if (obj["laserColor"] != null)
+                gun.LaserColor = NetworkSnapshotSerialization.ReadColor(obj["laserColor"], Color.white);
+            gun.LaserOffset = ReadNullableVector2(obj["laserOffset"]);
+            gun.MuzzleFlash = obj.Value<bool?>("muzzleFlash");
+            if (obj["muzzleFlashColor"] != null)
+                gun.MuzzleFlashColor = NetworkSnapshotSerialization.ReadColor(obj["muzzleFlashColor"], Color.white);
+            gun.MuzzleFlashSize = ReadNullableFloat(obj, "muzzleFlashSize");
+            gun.MuzzleFlashLifetime = ReadNullableFloat(obj, "muzzleFlashLifetime");
+            gun.JamChanceMultiplier = ReadNullableFloat(obj, "jamChanceMultiplier");
+            gun.JamChanceOverride = ReadNullableFloat(obj, "jamChanceOverride");
             return gun;
         }
 
