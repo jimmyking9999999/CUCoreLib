@@ -57,6 +57,20 @@ namespace CUCoreLib.Patches
             }
         }
 
+        // Drop any unknown run settings from the save, so that it doesn't yell at users to make bug reports >.>
+        [HarmonyPatch(nameof(SaveSystem.TupleListToDic))]
+        [HarmonyPrefix]
+        private static void TupleListToDic_Prefix(ref List<(string, string)> tupleList)
+        {
+            if (tupleList == null) return;
+
+            var unknown = tupleList.Where(t => !RunSettings.settingTypes.Any(s => s.name == t.Item1)).ToList();
+            if (unknown.Count == 0) return;
+
+            CUCoreLibPlugin.Log?.LogWarning("Skipping unknown run settings in save: " + string.Join(", ", unknown.Select(t => t.Item1)));
+            tupleList = tupleList.Except(unknown).ToList();
+        }
+
         [HarmonyPatch("TryLoadGame")]
         [HarmonyFinalizer]
         private static Exception TryLoadGame_Finalizer(Exception __exception)
@@ -85,6 +99,8 @@ namespace CUCoreLib.Patches
                     foreach (var limb in limbs.OfType<JObject>())
                         SanitizeSavedComponents(limb);
                 }
+
+                if (root["savedRecipeData"]?["saved"] is JArray savedRecipes) AlignSavedRecipes(root, savedRecipes);
             }
             catch (Exception ex)
             {
@@ -92,6 +108,48 @@ namespace CUCoreLib.Patches
             }
 
             return root;
+        }
+
+        internal const string RecipeKeysSaveKey = "cuRecipeKeys";
+
+        // Vanilla restores recipe state by list index...
+        // Instead, carry recipe keys in the save and restore by key. This way, our modded recipes can be added/removed without breaking saves.
+        private static void AlignSavedRecipes(JObject root, JArray saved)
+        {
+            var current = Recipes.recipes;
+            if (root[RecipeKeysSaveKey] is JArray keys && keys.Count == saved.Count)
+            {
+                var byKey = new Dictionary<string, Queue<JToken>>(StringComparer.Ordinal);
+                for (int i = 0; i < keys.Count; i++)
+                {
+                    var key = (string)keys[i] ?? string.Empty;
+                    if (!byKey.TryGetValue(key, out var entries)) byKey[key] = entries = new Queue<JToken>();
+                    entries.Enqueue(saved[i]);
+                }
+
+                var aligned = new JArray();
+                foreach (var recipe in current)
+                {
+                    aligned.Add(byKey.TryGetValue(Registries.RecipeRegistry.BuildRecipeKey(recipe), out var entries) && entries.Count > 0
+                        ? entries.Dequeue()
+                        : new JObject { ["Item1"] = recipe.hasMadeBefore, ["Item2"] = recipe.INT });
+                }
+
+                root["savedRecipeData"]["saved"] = aligned;
+                return;
+            }
+
+            // Backfill
+            while (saved.Count > current.Count)
+                saved.RemoveAt(saved.Count - 1);
+        }
+
+        internal static JArray CaptureRecipeKeys()
+        {
+            var keys = new JArray();
+            foreach (var recipe in Recipes.recipes)
+                keys.Add(Registries.RecipeRegistry.BuildRecipeKey(recipe));
+            return keys;
         }
 
         private static void SanitizeSavedComponents(JObject components)

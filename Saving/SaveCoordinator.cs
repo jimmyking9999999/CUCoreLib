@@ -48,17 +48,18 @@ namespace CUCoreLib.Saving
         {
             try
             {
-                if (!TryGetSavePath(out var scope, out var path)) return;
+                if (!TryGetSavePath(true, out var scope, out var path)) return;
                 if (!File.Exists(path)) return;
 
                 var playerCamera = PlayerCamera.main;
                 var body = playerCamera != null ? playerCamera.body : null;
                 var cuRoot = CapturePayload(scope, body, playerCamera, WorldGeneration.world);
-                if (cuRoot == null || IsEmptyPayload(cuRoot)) return;
 
                 var json = SaveSystem.Unzip(File.ReadAllBytes(path));
                 var saveRoot = JObject.Parse(json);
-                saveRoot[RootKey] = cuRoot;
+                // Built savedRecipeData
+                saveRoot[Patches.SaveSystemPatches.RecipeKeysSaveKey] = Patches.SaveSystemPatches.CaptureRecipeKeys();
+                if (cuRoot != null && !IsEmptyPayload(cuRoot)) saveRoot[RootKey] = cuRoot;
                 var updatedJson = JsonConvert.SerializeObject(saveRoot, Formatting.None);
                 File.WriteAllBytes(path, SaveSystem.Zip(updatedJson));
             }
@@ -90,7 +91,7 @@ namespace CUCoreLib.Saving
         {
             try
             {
-                if (!TryGetSavePath(out var scope, out var path)) return null;
+                if (!TryGetSavePath(false, out var scope, out var path)) return null;
                 if (scope == KrokMpSaveScope.NotActive && (!SaveSystem.loadedRun || !SaveSystem.HasSave())) return null;
                 if (!File.Exists(path)) return null;
 
@@ -535,14 +536,30 @@ namespace CUCoreLib.Saving
                     SaveLogger.Warn("Skipping unknown " + scope + " save provider '" + property.Name + "'.");
         }
 
-        private static bool TryGetSavePath(out KrokMpSaveScope scope, out string path)
+        private static string FindNewestSaveFile()
+        {
+            string newest = null;
+            var newestTime = DateTime.MinValue;
+            foreach (var file in Directory.GetFiles(Application.persistentDataPath, "*.sv"))
+            {
+                var time = File.GetLastWriteTimeUtc(file);
+                if (newest != null && time <= newestTime) continue;
+
+                newest = file;
+                newestTime = time;
+            }
+
+            return newestTime >= DateTime.UtcNow.AddSeconds(-30) ? newest : null;
+        }
+
+        private static bool TryGetSavePath(bool afterSave, out KrokMpSaveScope scope, out string path)
         {
             scope = MultiplayerBridge.GetKrokMpSaveScope(out var directory);
             switch (scope)
             {
                 case KrokMpSaveScope.NotActive:
-                    path = Path.Combine(Application.persistentDataPath, "save.sv");
-                    return true;
+                    path = afterSave ? FindNewestSaveFile() : SaveSystem.runToLoad;
+                    return !string.IsNullOrEmpty(path);
                 case KrokMpSaveScope.Shared:
                 case KrokMpSaveScope.Player:
                     path = Path.Combine(directory, "save.sv");

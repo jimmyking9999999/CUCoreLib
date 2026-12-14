@@ -1708,6 +1708,7 @@ public static void SetupItems()
 		usableOnLimb = true,
 		destroyAtZeroCondition = true,
 		weight = 0.1f,
+		combineable = true,
 		useLimbAction = (Limb limb, Item item) =>
 		{
 			if (limb.hasShrapnel)
@@ -1718,7 +1719,7 @@ public static void SetupItems()
 			}
 		},
 		value = 10,
-		tags = "medicine",
+		tags = "medicine,belttool",
 		rec = new Recognition(5)
 	});
 	GlobalItems.Add("lockpickingkit", new ItemInfo
@@ -1729,7 +1730,7 @@ public static void SetupItems()
 		combineable = true,
 		weight = 0.15f,
 		value = 16,
-		tags = "belttol",
+		tags = "belttool",
 		rec = new Recognition(8)
 	});
 	GlobalItems.Add("streptokinase", new LiquidItemInfo
@@ -1785,7 +1786,7 @@ public static void SetupItems()
 		},
 		useAction = (Body body, Item item) =>
 		{
-			DrawBlood(item.GetComponent<WaterContainerItem>(), body.limbs[1]);
+			DrawBlood(item.GetComponent<WaterContainerItem>(), body.limbs[1], item);
 		},
 		value = 3,
 		tags = "medicine",
@@ -1954,7 +1955,7 @@ public static void SetupItems()
 		},
 		useAction = (Body body, Item item) =>
 		{
-			DrawBlood(item.GetComponent<WaterContainerItem>(), body.limbs[1]);
+			DrawBlood(item.GetComponent<WaterContainerItem>(), body.limbs[1], item);
 		},
 		value = 3,
 		tags = "medicine",
@@ -3652,7 +3653,7 @@ public static void SetupItems()
 		slotRotation = 0f,
 		usable = false,
 		usableOnLimb = false,
-		decayMinutes = 45f,
+		decayMinutes = 250f,
 		destroyAtZeroCondition = true,
 		weight = 0.25f,
 		tags = "material",
@@ -4092,6 +4093,27 @@ public static void SetupItems()
 		},
 		tags = "belttool,backflip",
 		value = 25,
+		rec = new Recognition(7)
+	});
+	GlobalItems.Add("flare", new ItemInfo
+	{
+		category = "utility",
+		slotRotation = -45f,
+		usable = true,
+		usableOnLimb = false,
+		decayMinutes = 30f,
+		weight = 0.5f,
+		scaleWeightWithCondition = true,
+		useAction = (Body body, Item item) =>
+		{
+			if (!item.GetComponent<FlareScript>().activated)
+			{
+				item.GetComponent<FlareScript>().Activate();
+				Sound.Play("fuseburn", item.transform.position, twoDimensional: false, pitchShift: false, item.transform, 0.6f, 0.66f);
+			}
+		},
+		tags = "belttool",
+		value = 12,
 		rec = new Recognition(7)
 	});
 	GlobalItems.Add("emergencylight", new ItemInfo
@@ -5155,8 +5177,7 @@ public static void SetupItems()
 		},
 		qualities = new List<CraftingQuality>
 		{
-			new CraftingQuality("cutting", 500f),
-			new CraftingQuality("hammering", 40f)
+			new CraftingQuality("cutting", 500f)
 		},
 		rec = new Recognition(5)
 	});
@@ -5543,6 +5564,30 @@ public static void SetupItems()
 			new CraftingQuality("meat")
 		},
 		value = 3,
+		rec = new Recognition(0)
+	});
+	GlobalItems.Add("cookedanimalflesh", new ItemInfo
+	{
+		category = "custom",
+		slotRotation = 0f,
+		usable = true,
+		usableOnLimb = false,
+		decayMinutes = 50f,
+		destroyAtZeroCondition = true,
+		weight = 0.75f,
+		scaleWeightWithCondition = true,
+		useAction = (Body body, Item item) =>
+		{
+			body.Eat(8.5f, 1f, 1);
+			item.condition--;
+			Sound.Play("eatFlesh", body.transform.position);
+		},
+		tags = "cangetwet",
+		qualities = new List<CraftingQuality>
+		{
+			new CraftingQuality("meat")
+		},
+		value = 4,
 		rec = new Recognition(0)
 	});
 	GlobalItems.Add("internalorgans", new ItemInfo
@@ -7151,6 +7196,7 @@ public static void SetupItems()
 		value = 1,
 		destroyAtZeroCondition = true,
 		tags = "material",
+		decayMinutes = 250f,
 		qualities = new List<CraftingQuality>
 		{
 			new CraftingQuality("rippable")
@@ -7382,7 +7428,7 @@ public static void SetupItems()
 	GlobalItems.Add("torch", new ItemInfo
 	{
 		category = "utility",
-		weight = 0.8f,
+		weight = 0.5f,
 		slotRotation = -90f,
 		decayMinutes = 20f,
 		rec = new Recognition(3),
@@ -7390,7 +7436,7 @@ public static void SetupItems()
 		{
 			new CraftingQuality("firestarter", 5f)
 		},
-		tags = "cangetwet,backflip",
+		tags = "cangetwet,backflip,belttool",
 		value = 6
 	});
 	GlobalItems.Add("flimsyknife", new ItemInfo

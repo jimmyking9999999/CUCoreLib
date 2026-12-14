@@ -62,7 +62,9 @@ namespace CUCoreLib.Registries
                 "jackolantern",
                 "veinbottom",
                 "veinloop",
-                "veintop"
+                "veintop",
+                // Still using this awful terrible hack ;p
+                "crystalbackground"
             };
 
         private static bool NetworkSpawnComponentsWarningLogged;

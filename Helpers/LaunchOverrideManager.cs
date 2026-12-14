@@ -41,22 +41,22 @@ namespace CUCoreLib.Helpers
                 SectionName,
                 "launchInSandbox",
                 false,
-                "When true, the next game launch skips the menu and opens the tutorial sandbox course.");
+                "When true, every game launch skips the menu and opens the tutorial sandbox course.");
             _launchInDebugWorld = CUCoreLibPlugin.BindSharedConfig(
                 SectionName,
                 "launchInDebugWorld",
                 false,
-                "When true, the next game launch skips the menu and starts a normal run with debugworld enabled.");
+                "When true, every game launch skips the menu and starts a normal run with debugworld enabled.");
             _multiplayerQuickTest = CUCoreLibPlugin.BindSharedConfig(
                 SectionName,
                 "multiplayerQuickTest",
                 false,
-                "When true, the first local game instance becomes localhost Host and the second becomes localhost Client for quick KrokMP testing.");
+                "When true, the first local game instance becomes localhost Host and the second becomes localhost Client for quick multiplayer testing.");
             _multiplayerQuickTestAddress = CUCoreLibPlugin.BindSharedConfig(
                 SectionName,
                 "multiplayerQuickTestAddress",
                 DefaultQuickTestAddress,
-                "The localhost KrokMP address used by multiplayerQuickTest.");
+                "The localhost multiplayer address used by multiplayerQuickTest.");
         }
 
         internal static bool TryConsumeMenuLaunchOverride(PreRunScript menu)
@@ -75,7 +75,7 @@ namespace CUCoreLib.Helpers
                 PlayerPrefs.SetInt("radlinedisable", 0);
                 WorldGeneration.runSettings = null;
                 menu.StartCoroutine(menu.WaitLoad());
-                CUCoreLibPlugin.Log?.LogInfo("Starting sandbox debug world...");
+                //CUCoreLibPlugin.Log?.LogInfo("launchInSandbox is on in CUCoreLib.cfg, skipping the menu to the sandbox course...");
                 return true;
             }
 
@@ -105,7 +105,7 @@ namespace CUCoreLib.Helpers
             tutorialHandler.StartCourse(typeof(SandboxCourse));
             if (tutorialHandler.courseSelectScreen != null) tutorialHandler.courseSelectScreen.SetActive(false);
 
-            CUCoreLibPlugin.Log?.LogInfo("Starting sandbox debug world...");
+            // CUCoreLibPlugin.Log?.LogInfo("Started the sandbox course.");
             return true;
         }
 

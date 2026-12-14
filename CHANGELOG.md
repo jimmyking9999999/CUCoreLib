@@ -11,6 +11,7 @@ I figured that this would be nice to have, as to easily take a look at everythin
 
 ### New Stuff!
 - Expanded the `GunProperties` registry
+- Casualties Unknown v1.1 support!
 
 ### Changes
 - Removed `debugwatch`
@@ -19,6 +20,8 @@ I figured that this would be nice to have, as to easily take a look at everythin
 - Some more MP integration/compatibility
 - Main menu polling adjustments (`AwaitMainMenu`, sprite preloading)
 - Smaller per-frame allocation fixes (inventory icons, body animations, status sync, wait loops)
+- Saves with run settings the game no longer has (e.g. across mods) no longer ask the user to make a bug request ;p
+- Recipe stats (i.e. INT req, from blueprints) (`savedRecipeData`) is now matched by recipe key instead of list index. Meaning it persists across removing mods or mod/version updates
 
 # v1.2 (Stable)
 
