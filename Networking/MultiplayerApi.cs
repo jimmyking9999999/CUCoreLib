@@ -92,6 +92,7 @@ namespace CUCoreLib.Networking
         public static bool IsRunning => MultiplayerBridge.IsRunning;
         public static bool IsClient => MultiplayerBridge.IsClient;
         public static bool IsServer => MultiplayerBridge.IsServer;
+        public static bool IsConnected => MultiplayerBridge.IsConnected;
         public static bool IsHost => MultiplayerBridge.IsHost;
 
         public static bool BridgeReceiversInstalled => MultiplayerBridge.ReceiversInstalled;
@@ -385,7 +386,7 @@ namespace CUCoreLib.Networking
 
             var name = field.Trim();
 
-            if (!IsClient || IsServer)
+            if (!IsClient || IsServer || !IsConnected)
                 return ApplyBodyField(body, name, value, false);
 
             RegisterBodyFieldHandlers();
@@ -398,7 +399,7 @@ namespace CUCoreLib.Networking
 
             var name = field.Trim();
 
-            if (!IsClient || IsServer)
+            if (!IsClient || IsServer || !IsConnected)
                 return ApplyBodyField(body, name, delta, true);
 
             RegisterBodyFieldHandlers();
@@ -413,7 +414,7 @@ namespace CUCoreLib.Networking
             var limbIndex = GetLimbIndex(limb);
             if (limbIndex < 0) return false;
 
-            if (!IsClient || IsServer)
+            if (!IsClient || IsServer || !IsConnected)
                 return ApplyLimbField(limb, name, value, false);
 
             RegisterBodyFieldHandlers();
@@ -428,7 +429,7 @@ namespace CUCoreLib.Networking
             var limbIndex = GetLimbIndex(limb);
             if (limbIndex < 0) return false;
 
-            if (!IsClient || IsServer)
+            if (!IsClient || IsServer || !IsConnected)
                 return ApplyLimbField(limb, name, delta, true);
 
             RegisterBodyFieldHandlers();
@@ -441,7 +442,7 @@ namespace CUCoreLib.Networking
 
             var name = field.Trim();
 
-            if (!IsClient || IsServer)
+            if (!IsClient || IsServer || !IsConnected)
                 return ApplyBodyBoolField(body, name, value);
 
             RegisterBodyFieldHandlers();
@@ -461,7 +462,7 @@ namespace CUCoreLib.Networking
             var limbIndex = GetLimbIndex(limb);
             if (limbIndex < 0) return false;
 
-            if (!IsClient || IsServer)
+            if (!IsClient || IsServer || !IsConnected)
                 return ApplyLimbBoolField(limb, name, value);
 
             RegisterBodyFieldHandlers();
