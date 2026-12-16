@@ -34,6 +34,7 @@ namespace CUCoreLib.Data
 
         internal string LabelKeyOverride { get; set; }
         internal string DescriptionKeyOverride { get; set; }
+        internal string PlaceholderKeyOverride { get; set; }
         internal bool UsesLegacyText { get; private set; }
         internal bool IsRegistered { get; set; }
 
@@ -410,6 +411,12 @@ namespace CUCoreLib.Data
         public ModOptionDefinition<T> WithDescriptionKey(string key)
         {
             DescriptionKeyOverride = ConfigureLocaleKey(key);
+            return this;
+        }
+
+        public ModOptionDefinition<T> WithPlaceholderKey(string key)
+        {
+            PlaceholderKeyOverride = ConfigureLocaleKey(key);
             return this;
         }
 

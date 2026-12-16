@@ -84,6 +84,26 @@ namespace CUCoreLib.Registries
             return CustomCategories.Any(entry => entry != null && entry.Category == category);
         }
 
+        internal static bool ResetCustomCategoryToDefaults(Setting.SettingCategory category)
+        {
+            if (Settings.settings == null || !IsOwnedCustomCategory(category)) return false;
+
+            foreach (var setting in Settings.settings.ToList())
+            {
+                if (setting == null || setting.category != category) continue;
+
+                var option = RegisteredOptions.Find(candidate =>
+                    candidate != null && candidate.Id == setting.name);
+                if (option == null) continue;
+
+                setting.SetValue(option.CreateSetting().GetValue());
+                setting.Apply();
+            }
+
+            Settings.SaveSettings();
+            return true;
+        }
+
         internal static void ReconcileCustomCategoryOwnership(IEnumerable<Setting> settings = null)
         {
             if (CustomCategories.Count == 0) return;
@@ -175,6 +195,10 @@ namespace CUCoreLib.Registries
             if (!option.UsesLegacyText || option.DescriptionKeyOverride != null || !string.IsNullOrWhiteSpace(option.Description))
                 RegisterTextKey(option.Id + "dsc", option.DescriptionKeyOverride, option.UsesLegacyText,
                     option.Description, string.Empty);
+            if (option.Kind == ModOptionKind.Text &&
+                (option.PlaceholderKeyOverride != null || !string.IsNullOrWhiteSpace(option.Placeholder)))
+                RegisterTextKey(option.Id + "placeholder", option.PlaceholderKeyOverride, option.UsesLegacyText,
+                    option.Placeholder, string.Empty);
 
             if (option.Kind != ModOptionKind.Dropdown || option.Choices == null) return;
 

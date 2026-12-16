@@ -3,6 +3,7 @@ using System.Linq;
 using CUCoreLib.Registries;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace CUCoreLib.Helpers
@@ -38,8 +39,16 @@ namespace CUCoreLib.Helpers
         private ScrollRect railScroll;
         private SettingsMenu menu;
 
-        private const string ModTabResetTipName = "Reset to default";
+        private const string ModTabResetButtonText = "Reset tab"; // 'Reset tab settings' didn't fit :(
+        private const string ModTabResetTipName = ModTabResetButtonText;
         private const string ModTabResetTipDesc = "Resets this tab's settings to default.";
+        private Button resetButton;
+        private TextMeshProUGUI resetLabel;
+        private string vanillaResetLabelText;
+        private bool vanillaResetAutoSizing;
+        private float vanillaResetFontSize;
+        private float vanillaResetFontSizeMin;
+        private float vanillaResetFontSizeMax;
         private UITooltip resetTooltip;
         private string vanillaResetTipName;
         private string vanillaResetTipDesc;
@@ -169,35 +178,108 @@ namespace CUCoreLib.Helpers
             SnapContentToTop();
             ApplyButtonSprites();
             ClampScrollPosition();
-            UpdateResetTooltip(ModOptionsRegistry.IsOwnedCustomCategory(category));
+            UpdateResetButton(ModOptionsRegistry.IsOwnedCustomCategory(category));
         }
 
-        private void UpdateResetTooltip(bool modTab)
+        private bool EnsureResetButton()
         {
-            if (!resetTooltip)
-            {
-                // ResetToDefault prefab
-                var resetButton = menu ? menu.GetComponentsInChildren<Button>(true).FirstOrDefault(button =>
-                    Enumerable.Range(0, button.onClick.GetPersistentEventCount())
-                        .Any(i => button.onClick.GetPersistentMethodName(i) == nameof(SettingsMenu.ResetToDefault))) : null;
-                if (!resetButton) return;
+            if (resetButton) return true;
+            if (!menu) return false;
 
-                resetTooltip = resetButton.GetComponent<UITooltip>();
-                if (resetTooltip)
+            // ResetToDefault prefab
+            resetButton = menu.GetComponentsInChildren<Button>(true).FirstOrDefault(button =>
+                Enumerable.Range(0, button.onClick.GetPersistentEventCount())
+                    .Any(i => button.onClick.GetPersistentMethodName(i) == nameof(SettingsMenu.ResetToDefault)));
+            if (!resetButton) return false;
+
+            for (var i = 0; i < resetButton.onClick.GetPersistentEventCount(); i++)
+            {
+                if (resetButton.onClick.GetPersistentMethodName(i) == nameof(SettingsMenu.ResetToDefault))
+                    resetButton.onClick.SetPersistentListenerState(i, UnityEventCallState.Off);
+            }
+
+            resetButton.onClick.AddListener(OnResetButtonClicked);
+
+            resetLabel = resetButton.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (resetLabel)
+            {
+                var localizer = resetLabel.GetComponent<UILocalizer>();
+                if (localizer != null && !string.IsNullOrEmpty(localizer.key))
                 {
-                    vanillaResetTipName = resetTooltip.skipLocale ? resetTooltip.tipName : Locale.GetOther(resetTooltip.localeName);
-                    vanillaResetTipDesc = resetTooltip.skipLocale ? resetTooltip.tipDesc : Locale.GetOther(resetTooltip.localeDesc);
+                    var localized = Locale.GetOther(localizer.key);
+                    vanillaResetLabelText = localizer.upper ? localized.ToUpper() : localized;
+                    Destroy(localizer);
                 }
                 else
                 {
-                    resetTooltip = resetButton.gameObject.AddComponent<UITooltip>();
+                    vanillaResetLabelText = resetLabel.text;
                 }
 
-                resetTooltip.skipLocale = true;
+                vanillaResetAutoSizing = resetLabel.enableAutoSizing;
+                vanillaResetFontSize = resetLabel.fontSize;
+                vanillaResetFontSizeMin = resetLabel.fontSizeMin;
+                vanillaResetFontSizeMax = resetLabel.fontSizeMax;
             }
 
-            resetTooltip.tipName = modTab ? ModTabResetTipName : vanillaResetTipName;
-            resetTooltip.tipDesc = modTab ? ModTabResetTipDesc : vanillaResetTipDesc;
+            resetTooltip = resetButton.GetComponent<UITooltip>();
+            if (resetTooltip)
+            {
+                vanillaResetTipName = resetTooltip.skipLocale ? resetTooltip.tipName : Locale.GetOther(resetTooltip.localeName);
+                vanillaResetTipDesc = resetTooltip.skipLocale ? resetTooltip.tipDesc : Locale.GetOther(resetTooltip.localeDesc);
+            }
+            else
+            {
+                resetTooltip = resetButton.gameObject.AddComponent<UITooltip>();
+            }
+
+            resetTooltip.skipLocale = true;
+            return true;
+        }
+
+        private void OnResetButtonClicked()
+        {
+            if (!menu) return;
+
+            var category = ActiveCategory;
+            if (ModOptionsRegistry.ResetCustomCategoryToDefaults(category))
+            {
+                menu.SelectTab(category);
+                return;
+            }
+
+            menu.ResetToDefault();
+        }
+
+        private void UpdateResetButton(bool modTab)
+        {
+            if (!EnsureResetButton()) return;
+
+            if (resetLabel)
+            {
+                resetLabel.text = modTab ? ModTabResetButtonText : vanillaResetLabelText;
+                if (!vanillaResetAutoSizing)
+                {
+                    if (modTab)
+                    {
+                        resetLabel.enableAutoSizing = true;
+                        resetLabel.fontSizeMin = Mathf.Min(10f, vanillaResetFontSize);
+                        resetLabel.fontSizeMax = vanillaResetFontSize;
+                    }
+                    else
+                    {
+                        resetLabel.enableAutoSizing = false;
+                        resetLabel.fontSize = vanillaResetFontSize;
+                        resetLabel.fontSizeMin = vanillaResetFontSizeMin;
+                        resetLabel.fontSizeMax = vanillaResetFontSizeMax;
+                    }
+                }
+            }
+
+            if (resetTooltip)
+            {
+                resetTooltip.tipName = modTab ? ModTabResetTipName : vanillaResetTipName;
+                resetTooltip.tipDesc = modTab ? ModTabResetTipDesc : vanillaResetTipDesc;
+            }
         }
 
         internal void RefreshVisibleTab()
