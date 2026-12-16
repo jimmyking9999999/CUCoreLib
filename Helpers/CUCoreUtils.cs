@@ -82,7 +82,10 @@ namespace CUCoreLib.Helpers
                     foreach (var character in modGuid) hash = (hash ^ character) * 16777619u;
                     var color = Color.HSVToRGB((hash % 1000) / 1000f, 0.8f, 1f);
                     var hex = ColorUtility.ToHtmlStringRGB(color);
-                    ConsoleLog(console, $"Mod <color=#{hex}>{name}</color> is out of date! (Version {current} -> Version {latest})");
+                    ConsoleLog(console, LocaleLoader.Format(
+                        "ccl_mod_out_of_date",
+                        "Mod <color=#{0}>{1}</color> is out of date! (Version {2} -> Version {3})",
+                        hex, name, current, latest));
                 }
             }
         }

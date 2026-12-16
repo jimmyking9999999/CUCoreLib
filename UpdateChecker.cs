@@ -53,24 +53,29 @@ namespace CUCoreLib
 
                 if (request.result != UnityWebRequest.Result.Success)
                 {
-                    yield return Notify("CUCoreLib could not check for updates.");
+                    yield return Notify(LocaleLoader.Get("ccl_update_check_failed",
+                        "CUCoreLib could not check for updates."));
                     yield break;
                 }
 
                 var latestTag = TryExtractTagName(request.downloadHandler.text);
                 if (string.IsNullOrWhiteSpace(latestTag))
                 {
-                    yield return Notify("CUCoreLib could not read the latest release version.");
+                    yield return Notify(LocaleLoader.Get("ccl_update_read_failed",
+                        "CUCoreLib could not read the latest release version."));
                     yield break;
                 }
 
                 if (IsNewer(_currentVersion, latestTag))
                 {
-                    yield return Notify($"CUCoreLib update available! {_currentVersion} -> {latestTag}", true);
+                    yield return Notify(
+                        LocaleLoader.Format("ccl_update_available", "CUCoreLib update available! {0} -> {1}",
+                            _currentVersion, latestTag), true);
                     yield break;
                 }
 
-                yield return Notify($"CUCoreLib is up to date! Current: {_currentVersion}, Latest: {latestTag}");
+                yield return Notify(LocaleLoader.Format("ccl_update_up_to_date",
+                    "CUCoreLib is up to date! Current: {0}, Latest: {1}", _currentVersion, latestTag));
             }
         }
 

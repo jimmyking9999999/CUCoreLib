@@ -249,10 +249,19 @@ namespace CUCoreLib.Registries
                     PlaceStructure(pos, definition);
                     if (HasArea(placedRect)) occupiedRects.Add(placedRect);
 
-                    world.SetLoadingTextNoLocale("Generating CUCoreLib Structures..\n " + definition.ID + " (" +
-                                                 (i + 1) + "/" + countToSpawn + ")\n\n");
-                    Networking.MultiplayerLoadingProgress.Report(
-                        "Generating CUCoreLib Structures..\n " + definition.ID, i + 1, countToSpawn);
+                    if (LocaleLoader.UseEnglishOrTranslation("ccl_loading_structures"))
+                    {
+                        var label = LocaleLoader.Format("ccl_loading_structures",
+                            "Generating CUCoreLib Structures..\n {0}", definition.ID);
+                        world.SetLoadingTextNoLocale(label + " (" + (i + 1) + "/" + countToSpawn + ")\n\n");
+                        Networking.MultiplayerLoadingProgress.Report(label, i + 1, countToSpawn);
+                    }
+                    else
+                    {
+                        world.SetLoadingText("gencreatingstructures");
+                        Networking.MultiplayerLoadingProgress.Report(
+                            Locale.GetOther("gencreatingstructures"), i + 1, countToSpawn);
+                    }
                     yield return null;
                 }
             }

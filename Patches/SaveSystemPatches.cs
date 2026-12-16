@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using CUCoreLib.Helpers;
 using CUCoreLib.Saving;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
@@ -81,7 +82,11 @@ namespace CUCoreLib.Patches
 
             var console = ConsoleScript.instance;
             if (console != null)
-                console.Alert("Error occured during loading the save.\n" + __exception.Message + "\n" + __exception.StackTrace + "");
+                console.Alert(LocaleLoader.Format(
+                    "ccl_save_load_error",
+                    "Error occurred during loading the save.\n{0}\n{1}",
+                    __exception.Message,
+                    __exception.StackTrace));
 
             return null;
         }

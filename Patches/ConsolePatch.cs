@@ -93,12 +93,14 @@ namespace CUCoreLib.Patches
             if (existingSetTile != null) ConsoleScript.Commands.Remove(existingSetTile);
 
             ConsoleScript.Commands.Add(new Command("spawncategory",
-                "Spawns all items from a given loot pool with zero gravity.",
+                LocaleLoader.Get("ccl_cmd_spawncategory_desc",
+                    "Spawns all items from a given loot pool with zero gravity."),
                 delegate(string[] args)
                 {
                     CUCoreUtils.ConsoleCheckForWorld(__instance);
                     if (args == null || args.Length < 2)
-                        throw new Exception("Usage: spawncategory [category] [position] [modGUID]");
+                        throw new Exception(LocaleLoader.Get("ccl_cmd_spawncategory_usage",
+                            "Usage: spawncategory [category] [position] [modGUID]"));
 
                     var category = args[1];
                     Vector2 position = Camera.main.ScreenToWorldPoint(Input.mousePosition);
@@ -109,7 +111,8 @@ namespace CUCoreLib.Patches
                     var items = string.Equals(category, "modded", StringComparison.OrdinalIgnoreCase)
                         ? GetModdedSpawnCategoryIds(modGuid)
                         : (ItemLootPool.AllItemsFromPool(category) ??
-                           throw new Exception("Invalid item category \"" + category + "\"."))
+                           throw new Exception(LocaleLoader.Format("ccl_cmd_spawncategory_invalid",
+                               "Invalid item category \"{0}\".", category)))
                         .Select(entry => entry.Item1);
 
                     items = items
@@ -127,16 +130,24 @@ namespace CUCoreLib.Patches
                     }
 
                     CUCoreUtils.ConsoleLog(__instance,
-                        $"Spawned all items from category \"{category}\" at {position}.");
-                }, BuildSpawnCategoryAutofill(), ("category", "The ID of the category to spawn from."),
-                ("position", "Where to spawn the item"),
-                ("modGUID", "Optional BepInEx plugin GUID filter for the modded category. Use normal for no filter.")));
+                        LocaleLoader.Format("ccl_cmd_spawncategory_spawned",
+                            "Spawned all items from category \"{0}\" at {1}.", category, position));
+                }, BuildSpawnCategoryAutofill(),
+                (LocaleLoader.Get("ccl_cmd_spawncategory_arg0_name", "category"),
+                    LocaleLoader.Get("ccl_cmd_spawncategory_arg0_desc", "The ID of the category to spawn from.")),
+                (LocaleLoader.Get("ccl_cmd_spawncategory_arg1_name", "position"),
+                    LocaleLoader.Get("ccl_cmd_spawncategory_arg1_desc", "Where to spawn the item")),
+                (LocaleLoader.Get("ccl_cmd_spawncategory_arg2_name", "modGUID"),
+                    LocaleLoader.Get("ccl_cmd_spawncategory_arg2_desc",
+                        "Optional BepInEx plugin GUID filter for the modded category. Use normal for no filter."))));
 
             ConsoleScript.Commands.Add(new Command("cuspawn",
-                "Spawns a vanilla prefab or CUCoreLib-registered item/building.",
+                LocaleLoader.Get("ccl_cmd_cuspawn_desc",
+                    "Spawns a vanilla prefab or CUCoreLib-registered item/building."),
                 delegate(string[] args)
                 {
-                    if (args.Length < 2) throw new Exception("Usage: cuspawn [id]");
+                    if (args.Length < 2)
+                        throw new Exception(LocaleLoader.Get("ccl_cmd_cuspawn_usage", "Usage: cuspawn [id]"));
 
                     var query = args[1];
                     Vector2 pos = Camera.main.ScreenToWorldPoint(Input.mousePosition);  // maybe null
@@ -153,7 +164,8 @@ namespace CUCoreLib.Patches
                     var bestMatch = FindBestMatch(query);
 
                     if (string.IsNullOrEmpty(bestMatch))
-                        throw new Exception($"Could not find entity '{query}'.");
+                        throw new Exception(LocaleLoader.Format("ccl_cmd_cuspawn_not_found",
+                            "Could not find entity '{0}'.", query));
 
                     var successCount = 0;
                     for (var i = 0; i < count; i++)
@@ -163,20 +175,31 @@ namespace CUCoreLib.Patches
                     }
 
                     // CUCoreLibPlugin.Log.LogInfo($"Spawned {successCount}x '{bestMatch}' at {pos}.");
-                }, BuildCustomSpawnAutofill(), ("id", "Item or object ID."), ("position", "Spawn position."),
-                ("condition", "Item condition."), ("count", "Number of objects to spawn.")));
+                }, BuildCustomSpawnAutofill(),
+                (LocaleLoader.Get("ccl_cmd_cuspawn_arg0_name", "id"),
+                    LocaleLoader.Get("ccl_cmd_cuspawn_arg0_desc", "Item or object ID.")),
+                (LocaleLoader.Get("ccl_cmd_cuspawn_arg1_name", "position"),
+                    LocaleLoader.Get("ccl_cmd_cuspawn_arg1_desc", "Spawn position.")),
+                (LocaleLoader.Get("ccl_cmd_cuspawn_arg2_name", "condition"),
+                    LocaleLoader.Get("ccl_cmd_cuspawn_arg2_desc", "Item condition.")),
+                (LocaleLoader.Get("ccl_cmd_cuspawn_arg3_name", "count"),
+                    LocaleLoader.Get("ccl_cmd_cuspawn_arg3_desc", "Number of objects to spawn."))));
 
             ConsoleScript.Commands.Add(new Command("settile",
-                "Places a vanilla or CUCoreLib-registered tile at the chosen block position.",
+                LocaleLoader.Get("ccl_cmd_settile_desc",
+                    "Places a vanilla or CUCoreLib-registered tile at the chosen block position."),
                 delegate(string[] args)
                 {
                     CUCoreUtils.ConsoleCheckForWorld(__instance);
 
-                    if (args.Length < 2) throw new Exception("Usage: settile [tileIndex or tileId] [position]");
+                    if (args.Length < 2)
+                        throw new Exception(LocaleLoader.Get("ccl_cmd_settile_usage",
+                            "Usage: settile [tileIndex or tileId] [position]"));
 
                     var customTile = TileRegistry.TryGetIndex(args[1], out var tileIndex);
                     if (!customTile && !ushort.TryParse(args[1], out tileIndex))
-                        throw new Exception($"'{args[1]}' is not a valid tile index or registered tile ID.");
+                        throw new Exception(LocaleLoader.Format("ccl_cmd_settile_invalid",
+                            "'{0}' is not a valid tile index or registered tile ID.", args[1]));
 
                     Vector2 worldPosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);    // maybe null
                     if (args.Length > 2 && TryParsePosition(__instance, args[2], out var parsedPosition))
@@ -192,42 +215,111 @@ namespace CUCoreLib.Patches
                     else
                     {
                         if (!TileRegistry.TryGetDefinition(tileIndex, out var definition))
-                            throw new Exception($"Tile index '{tileIndex}' is not registered.");
+                            throw new Exception(LocaleLoader.Format("ccl_cmd_settile_not_registered",
+                                "Tile index '{0}' is not registered.", tileIndex));
 
                         if (!TileRegistry.SetBlock(WorldGeneration.world, blockPosition, tileIndex))
-                            throw new Exception($"Failed to place tile '{tileIndex}' at block {blockPosition}.");
+                            throw new Exception(LocaleLoader.Format("ccl_cmd_settile_failed",
+                                "Failed to place tile '{0}' at block {1}.", tileIndex, blockPosition));
 
                         tileLabel = definition.ID;
                     }
 
                     CUCoreUtils.ConsoleLog(__instance,
-                        $"Placed tile {tileIndex} ({tileLabel}) at {blockPosition.x},{blockPosition.y}.");
-                }, BuildSetTileAutofill(), ("tileIndex", "Vanilla index or registered custom tile ID/index."),
-                ("position", "Tile position.")));
+                        LocaleLoader.Format("ccl_cmd_settile_placed",
+                            "Placed tile {0} ({1}) at {2},{3}.",
+                            tileIndex, tileLabel, blockPosition.x, blockPosition.y));
+                }, BuildSetTileAutofill(),
+                (LocaleLoader.Get("ccl_cmd_settile_arg0_name", "tileIndex"),
+                    LocaleLoader.Get("ccl_cmd_settile_arg0_desc", "Vanilla index or registered custom tile ID/index.")),
+                (LocaleLoader.Get("ccl_cmd_settile_arg1_name", "position"),
+                    LocaleLoader.Get("ccl_cmd_settile_arg1_desc", "Tile position."))));
 
             // Might need to change this command to `structure` and add compat with custom structures, but for now this is fine.
             ConsoleScript.Commands.Add(new Command("setstructure",
-                "Places a CUCoreLib-registered structure centered on the chosen position.",
+                LocaleLoader.Get("ccl_cmd_setstructure_desc",
+                    "Places a CUCoreLib-registered structure centered on the chosen position."),
                 delegate(string[] args)
                 {
                     CUCoreUtils.ConsoleCheckForWorld(__instance);
 
-                    if (args.Length < 2) throw new Exception("Usage: setstructure [structureId] [position]");
+                    if (args.Length < 2)
+                        throw new Exception(LocaleLoader.Get("ccl_cmd_setstructure_usage",
+                            "Usage: setstructure [structureId] [position]"));
 
                     Vector2 worldPosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
                     if (args.Length > 2) worldPosition = ParsePositionOrThrow(__instance, args[2]);
 
                     if (!StructureRegistry.Place(args[1], worldPosition))
-                        throw new Exception($"'{args[1]}' is not a registered structure ID.");
+                        throw new Exception(LocaleLoader.Format("ccl_cmd_setstructure_invalid",
+                            "'{0}' is not a registered structure ID.", args[1]));
 
-                    CUCoreUtils.ConsoleLog(__instance, $"Placed structure '{args[1]}' at {worldPosition}.");
+                    CUCoreUtils.ConsoleLog(__instance,
+                        LocaleLoader.Format("ccl_cmd_setstructure_placed",
+                            "Placed structure '{0}' at {1}.", args[1], worldPosition));
                 }, new Dictionary<int, List<string>> { { 0, StructureRegistry.GetRegisteredIds().ToList() } },
-                ("structureId", "Registered structure ID."), ("position", "Structure center position.")));
+                (LocaleLoader.Get("ccl_cmd_setstructure_arg0_name", "structureId"),
+                    LocaleLoader.Get("ccl_cmd_setstructure_arg0_desc", "Registered structure ID.")),
+                (LocaleLoader.Get("ccl_cmd_setstructure_arg1_name", "position"),
+                    LocaleLoader.Get("ccl_cmd_setstructure_arg1_desc", "Structure center position."))));
 
             ConsoleCommandRegistry.InjectRegisteredCommands();
             RefreshRuntimeAutofill();
             HookHealCommand();
             HookStatusFieldCommands(__instance);
+        }
+
+        internal static void RefreshLocalizedCommands()
+        {
+            if (ConsoleScript.Commands == null) return;
+
+            UpdateCommand("spawncategory",
+                LocaleLoader.Get("ccl_cmd_spawncategory_desc",
+                    "Spawns all items from a given loot pool with zero gravity."),
+                (LocaleLoader.Get("ccl_cmd_spawncategory_arg0_name", "category"),
+                    LocaleLoader.Get("ccl_cmd_spawncategory_arg0_desc", "The ID of the category to spawn from.")),
+                (LocaleLoader.Get("ccl_cmd_spawncategory_arg1_name", "position"),
+                    LocaleLoader.Get("ccl_cmd_spawncategory_arg1_desc", "Where to spawn the item")),
+                (LocaleLoader.Get("ccl_cmd_spawncategory_arg2_name", "modGUID"),
+                    LocaleLoader.Get("ccl_cmd_spawncategory_arg2_desc",
+                        "Optional BepInEx plugin GUID filter for the modded category. Use normal for no filter.")));
+
+            UpdateCommand("cuspawn",
+                LocaleLoader.Get("ccl_cmd_cuspawn_desc",
+                    "Spawns a vanilla prefab or CUCoreLib-registered item/building."),
+                (LocaleLoader.Get("ccl_cmd_cuspawn_arg0_name", "id"),
+                    LocaleLoader.Get("ccl_cmd_cuspawn_arg0_desc", "Item or object ID.")),
+                (LocaleLoader.Get("ccl_cmd_cuspawn_arg1_name", "position"),
+                    LocaleLoader.Get("ccl_cmd_cuspawn_arg1_desc", "Spawn position.")),
+                (LocaleLoader.Get("ccl_cmd_cuspawn_arg2_name", "condition"),
+                    LocaleLoader.Get("ccl_cmd_cuspawn_arg2_desc", "Item condition.")),
+                (LocaleLoader.Get("ccl_cmd_cuspawn_arg3_name", "count"),
+                    LocaleLoader.Get("ccl_cmd_cuspawn_arg3_desc", "Number of objects to spawn.")));
+
+            UpdateCommand("settile",
+                LocaleLoader.Get("ccl_cmd_settile_desc",
+                    "Places a vanilla or CUCoreLib-registered tile at the chosen block position."),
+                (LocaleLoader.Get("ccl_cmd_settile_arg0_name", "tileIndex"),
+                    LocaleLoader.Get("ccl_cmd_settile_arg0_desc", "Vanilla index or registered custom tile ID/index.")),
+                (LocaleLoader.Get("ccl_cmd_settile_arg1_name", "position"),
+                    LocaleLoader.Get("ccl_cmd_settile_arg1_desc", "Tile position.")));
+
+            UpdateCommand("setstructure",
+                LocaleLoader.Get("ccl_cmd_setstructure_desc",
+                    "Places a CUCoreLib-registered structure centered on the chosen position."),
+                (LocaleLoader.Get("ccl_cmd_setstructure_arg0_name", "structureId"),
+                    LocaleLoader.Get("ccl_cmd_setstructure_arg0_desc", "Registered structure ID.")),
+                (LocaleLoader.Get("ccl_cmd_setstructure_arg1_name", "position"),
+                    LocaleLoader.Get("ccl_cmd_setstructure_arg1_desc", "Structure center position.")));
+        }
+
+        private static void UpdateCommand(string name, string description, params (string, string)[] argDescription)
+        {
+            var command = ConsoleScript.SearchExact(name);
+            if (command == null) return;
+
+            command.description = description;
+            command.argDescription = argDescription ?? Array.Empty<(string, string)>();
         }
 
         [HarmonyPatch(typeof(ConsoleScript), "TryExecuteCommand")]
@@ -363,8 +455,10 @@ namespace CUCoreLib.Patches
 
                 if (!MultiplayerApi.RequestServer(MultiplayerSyncRegistry.PlayerStatusSetFieldChannel, payload,
                         response => CUCoreUtils.ConsoleLog(console,
-                            response?.Value<string>("message") ?? "Set custom status field.")))
-                    CUCoreUtils.ConsoleLog(console, "ERROR: could not reach the host to set the custom status field.");
+                            response?.Value<string>("message") ?? LocaleLoader.Get(
+                                "ccl_cmd_statusfield_set_fallback", "Set custom status field."))))
+                    CUCoreUtils.ConsoleLog(console, LocaleLoader.Get("ccl_cmd_statusfield_unreachable",
+                        "ERROR: could not reach the host to set the custom status field."));
                 return;
             }
 
@@ -374,12 +468,14 @@ namespace CUCoreLib.Patches
         internal static string ApplyStatusFieldOnHost(string slot, string fieldQuery, string rawValue, string target,
             uint senderClientId)
         {
-            if (string.IsNullOrWhiteSpace(fieldQuery)) return "ERROR: missing status field.";
+            if (string.IsNullOrWhiteSpace(fieldQuery))
+                return LocaleLoader.Get("ccl_cmd_statusfield_missing", "ERROR: missing status field.");
 
             var bodies = ResolveStatusTargetBodies(target, senderClientId);
             if (bodies.Count == 0)
-                return "ERROR: no target player found for \"" + (string.IsNullOrWhiteSpace(target) ? "self" : target) +
-                       "\".";
+                return LocaleLoader.Format("ccl_cmd_statusfield_no_target",
+                    "ERROR: no target player found for \"{0}\".",
+                    string.IsNullOrWhiteSpace(target) ? "self" : target);
 
             var applied = 0;
             object lastValue = null;
@@ -400,9 +496,12 @@ namespace CUCoreLib.Patches
             }
 
             return applied > 0
-                ? "Set custom status field \"" + fieldQuery + "\" to \"" + lastValue + "\" on " + applied +
-                  " target(s)."
-                : "ERROR: no custom status field \"" + fieldQuery + "\" found on the target(s).";
+                ? LocaleLoader.Format("ccl_cmd_statusfield_set",
+                    "Set custom status field \"{0}\" to \"{1}\" on {2} target(s).",
+                    fieldQuery, lastValue, applied)
+                : LocaleLoader.Format("ccl_cmd_statusfield_not_found",
+                    "ERROR: no custom status field \"{0}\" found on the target(s).",
+                    fieldQuery);
         }
 
         private static bool ApplyLimbStatusField(Body body, string limbQuery, string fieldQuery, string rawValue,
@@ -499,8 +598,9 @@ namespace CUCoreLib.Patches
                 if (field == null) continue;
 
                 if (matchedField != null)
-                    throw new Exception("Status field \"" + fieldQuery +
-                                        "\" is ambiguous. Use StatusType.Field to choose one.");
+                    throw new Exception(LocaleLoader.Format("ccl_cmd_statusfield_ambiguous",
+                        "Status field \"{0}\" is ambiguous. Use StatusType.Field to choose one.",
+                        fieldQuery));
 
                 matchedField = field;
                 matchedStatus = entry.Value;

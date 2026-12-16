@@ -7,12 +7,14 @@ using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Logging;
 using Newtonsoft.Json.Linq;
+using UnityEngine;
 
 namespace CUCoreLib.Helpers
 {
     internal static class LocaleLoader
     {
         private static ManualLogSource Logger;
+        private static readonly HashSet<string> ActiveNonEnglishKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public static void Initialize(ManualLogSource logger)
         {
@@ -21,6 +23,7 @@ namespace CUCoreLib.Helpers
 
         public static void ApplyActiveLocaleOverlay()
         {
+            ActiveNonEnglishKeys.Clear();
             if (Locale.currentLang == null) return;
 
             var localeName = Locale.currentLangName;
@@ -30,12 +33,53 @@ namespace CUCoreLib.Helpers
             
             var isEnglish = string.Equals(normalizedLocaleName, "EN", StringComparison.OrdinalIgnoreCase);
             if (!isEnglish)
-                ApplyLocaleFile("EN");
+                ApplyLocaleFile("EN", false);
 
-            ApplyLocaleFile(normalizedLocaleName);
+            ApplyLocaleFile(normalizedLocaleName, !isEnglish);
         }
 
-        private static void ApplyLocaleFile(string localeName)
+        internal static bool HasActiveNonEnglishKey(string key)
+        {
+            return !string.IsNullOrWhiteSpace(key) && ActiveNonEnglishKeys.Contains(key.Trim());
+        }
+
+        internal static bool IsEnglishLocale()
+        {
+            var lang = Locale.currentLangName;
+            if (string.IsNullOrWhiteSpace(lang))
+                lang = PlayerPrefs.GetString("locale");
+
+            if (string.IsNullOrWhiteSpace(lang))
+                return Application.systemLanguage != SystemLanguage.Chinese &&
+                       Application.systemLanguage != SystemLanguage.ChineseSimplified;
+
+            return string.Equals(lang.Trim(), "EN", StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static bool UseEnglishOrTranslation(string key)
+        {
+            return IsEnglishLocale() || HasActiveNonEnglishKey(key);
+        }
+
+        internal static string Get(string key, string fallback)
+        {
+            return GetLocalizedText("other", key, fallback);
+        }
+
+        internal static string Format(string key, string fallback, params object[] args)
+        {
+            var template = Get(key, fallback);
+            try
+            {
+                return string.Format(template, args);
+            }
+            catch (FormatException)
+            {
+                return string.Format(fallback, args);
+            }
+        }
+
+        private static void ApplyLocaleFile(string localeName, bool recordActiveKeys = false)
         {
             var embeddedResources = FindEmbeddedOverlayResources(localeName);
             foreach (var resource in embeddedResources)
@@ -44,7 +88,7 @@ namespace CUCoreLib.Helpers
                     var localeJson = LoadEmbeddedLocaleJson(resource);
                     if (localeJson == null) continue;
 
-                    MergeLocaleJson(Locale.currentLang, localeJson);
+                    MergeLocaleJson(Locale.currentLang, localeJson, recordActiveKeys);
                 }
                 catch (Exception ex)
                 {
@@ -59,7 +103,7 @@ namespace CUCoreLib.Helpers
                 try
                 {
                     var localeJson = JObject.Parse(File.ReadAllText(path));
-                    MergeLocaleJson(Locale.currentLang, localeJson);
+                    MergeLocaleJson(Locale.currentLang, localeJson, recordActiveKeys);
                 }
                 catch (Exception ex)
                 {
@@ -297,29 +341,29 @@ namespace CUCoreLib.Helpers
             return string.IsNullOrWhiteSpace(json) ? null : JObject.Parse(json);
         }
 
-        private static void MergeLocaleJson(Language target, JObject source)
+        private static void MergeLocaleJson(Language target, JObject source, bool recordActiveKeys = false)
         {
             if (target == null || source == null) return;
 
-            MergeSection(target.main, source["item"]);
-            MergeSection(target.main, source["main"]);
+            MergeSection(target.main, source["item"], recordActiveKeys);
+            MergeSection(target.main, source["main"], recordActiveKeys);
 
-            MergeSection(target.buildings, source["building"]);
-            MergeSection(target.buildings, source["buildings"]);
+            MergeSection(target.buildings, source["building"], recordActiveKeys);
+            MergeSection(target.buildings, source["buildings"], recordActiveKeys);
 
-            MergeSection(target.moodles, source["moodle"]);
-            MergeSection(target.moodles, source["moodles"]);
+            MergeSection(target.moodles, source["moodle"], recordActiveKeys);
+            MergeSection(target.moodles, source["moodles"], recordActiveKeys);
 
-            MergeSection(target.other, source["other"]);
+            MergeSection(target.other, source["other"], recordActiveKeys);
 
-            MergeSection(target.other, source["log"]);
-            MergeSection(target.other, source["command"]);
-            MergeSection(target.other, source["option"]);
-            MergeSection(target.other, source["liquid"]);
-            MergeSection(target.other, source["title"]);
+            MergeSection(target.other, source["log"], recordActiveKeys);
+            MergeSection(target.other, source["command"], recordActiveKeys);
+            MergeSection(target.other, source["option"], recordActiveKeys);
+            MergeSection(target.other, source["liquid"], recordActiveKeys);
+            MergeSection(target.other, source["title"], recordActiveKeys);
         }
 
-        private static void MergeSection(Dictionary<string, string> target, JToken sectionToken)
+        private static void MergeSection(Dictionary<string, string> target, JToken sectionToken, bool recordActiveKeys = false)
         {
             if (target == null || sectionToken == null) return;
 
@@ -334,7 +378,9 @@ namespace CUCoreLib.Helpers
                     : property.Value.ToString();
                 if (string.IsNullOrWhiteSpace(value)) continue;
 
-                target[property.Name.Trim()] = value;
+                var key = property.Name.Trim();
+                target[key] = value;
+                if (recordActiveKeys) ActiveNonEnglishKeys.Add(key);
             }
         }
 

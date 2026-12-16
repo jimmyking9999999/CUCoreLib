@@ -220,7 +220,10 @@ namespace CUCoreLib.ContentReload
             if (result != null && result.Succeeded)
             {
                 var reloadLabel = GetReloadedFileName(result.SourcePath);
-                WriteMessages(console, new[] { "Reloaded " + reloadLabel + "!" });
+                WriteMessages(console, new[]
+                {
+                    LocaleLoader.Format("ccl_hotreload_reloaded", "Reloaded {0}!", reloadLabel)
+                });
                 WriteMessages(console, result.Skipped);
 
                 return;

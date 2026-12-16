@@ -45,6 +45,8 @@ namespace CUCoreLib.Helpers
         private Button resetButton;
         private TextMeshProUGUI resetLabel;
         private string vanillaResetLabelText;
+        private string vanillaResetLocaleKey;
+        private bool vanillaResetLocaleUpper;
         private bool vanillaResetAutoSizing;
         private float vanillaResetFontSize;
         private float vanillaResetFontSizeMin;
@@ -52,6 +54,9 @@ namespace CUCoreLib.Helpers
         private UITooltip resetTooltip;
         private string vanillaResetTipName;
         private string vanillaResetTipDesc;
+        private string vanillaResetTipLocaleName;
+        private string vanillaResetTipLocaleDesc;
+        private bool vanillaResetTipSkipLocale;
 
         internal Setting.SettingCategory ActiveCategory => (Setting.SettingCategory)activeCategoryIndex;
 
@@ -206,6 +211,8 @@ namespace CUCoreLib.Helpers
                 var localizer = resetLabel.GetComponent<UILocalizer>();
                 if (localizer != null && !string.IsNullOrEmpty(localizer.key))
                 {
+                    vanillaResetLocaleKey = localizer.key;
+                    vanillaResetLocaleUpper = localizer.upper;
                     var localized = Locale.GetOther(localizer.key);
                     vanillaResetLabelText = localizer.upper ? localized.ToUpper() : localized;
                     Destroy(localizer);
@@ -224,6 +231,9 @@ namespace CUCoreLib.Helpers
             resetTooltip = resetButton.GetComponent<UITooltip>();
             if (resetTooltip)
             {
+                vanillaResetTipSkipLocale = resetTooltip.skipLocale;
+                vanillaResetTipLocaleName = resetTooltip.localeName;
+                vanillaResetTipLocaleDesc = resetTooltip.localeDesc;
                 vanillaResetTipName = resetTooltip.skipLocale ? resetTooltip.tipName : Locale.GetOther(resetTooltip.localeName);
                 vanillaResetTipDesc = resetTooltip.skipLocale ? resetTooltip.tipDesc : Locale.GetOther(resetTooltip.localeDesc);
             }
@@ -254,12 +264,30 @@ namespace CUCoreLib.Helpers
         {
             if (!EnsureResetButton()) return;
 
+            var useModResetText = modTab && LocaleLoader.UseEnglishOrTranslation("ccl_reset_tab");
+
+            if (!string.IsNullOrEmpty(vanillaResetLocaleKey))
+            {
+                var localized = Locale.GetOther(vanillaResetLocaleKey);
+                vanillaResetLabelText = vanillaResetLocaleUpper ? localized.ToUpper() : localized;
+            }
+
+            if (!vanillaResetTipSkipLocale)
+            {
+                if (!string.IsNullOrEmpty(vanillaResetTipLocaleName))
+                    vanillaResetTipName = Locale.GetOther(vanillaResetTipLocaleName);
+                if (!string.IsNullOrEmpty(vanillaResetTipLocaleDesc))
+                    vanillaResetTipDesc = Locale.GetOther(vanillaResetTipLocaleDesc);
+            }
+
             if (resetLabel)
             {
-                resetLabel.text = modTab ? ModTabResetButtonText : vanillaResetLabelText;
+                resetLabel.text = useModResetText
+                    ? LocaleLoader.Get("ccl_reset_tab", ModTabResetButtonText)
+                    : vanillaResetLabelText;
                 if (!vanillaResetAutoSizing)
                 {
-                    if (modTab)
+                    if (useModResetText)
                     {
                         resetLabel.enableAutoSizing = true;
                         resetLabel.fontSizeMin = Mathf.Min(10f, vanillaResetFontSize);
@@ -277,8 +305,12 @@ namespace CUCoreLib.Helpers
 
             if (resetTooltip)
             {
-                resetTooltip.tipName = modTab ? ModTabResetTipName : vanillaResetTipName;
-                resetTooltip.tipDesc = modTab ? ModTabResetTipDesc : vanillaResetTipDesc;
+                resetTooltip.tipName = useModResetText
+                    ? LocaleLoader.Get("ccl_reset_tab", ModTabResetTipName)
+                    : vanillaResetTipName;
+                resetTooltip.tipDesc = useModResetText
+                    ? LocaleLoader.Get("ccl_reset_tab_desc", ModTabResetTipDesc)
+                    : vanillaResetTipDesc;
             }
         }
 

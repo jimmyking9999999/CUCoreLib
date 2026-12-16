@@ -327,6 +327,7 @@
     </ItemGroup>
     <ItemGroup>
         <EmbeddedResource Include="Data\MissingItem.png" />
+        <EmbeddedResource Include="Lang\*.json" />
         <None Include="Helpers\app.config"/>
     </ItemGroup>
     <ItemGroup>

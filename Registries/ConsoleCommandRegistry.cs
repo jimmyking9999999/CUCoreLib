@@ -101,6 +101,14 @@ namespace CUCoreLib.Registries
             foreach (var command in RegisteredCommands) InjectSingle(command);
         }
 
+        internal static Command FindRegistered(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+
+            return RegisteredCommands.FirstOrDefault(c =>
+                c.name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
+        }
+
         private static void InjectSingle(Command command)
         {
             if (ConsoleScript.Commands.Any(c => c.name.Equals(command.name, StringComparison.OrdinalIgnoreCase)))

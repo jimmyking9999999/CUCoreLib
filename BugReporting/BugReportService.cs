@@ -40,16 +40,18 @@ namespace CUCoreLib.BugReporting
 
           
             if (_sending)
-                throw new Exception("A bug report is already being sent.");
+                throw new Exception(LocaleLoader.Get("ccl_cmd_bugreport_already_sending",
+                    "A bug report is already being sent."));
 
             var remaining = CooldownSeconds - (Time.realtimeSinceStartup - _lastStartedAt);
             if (remaining > 0f)
-                throw new Exception("Please wait " + Mathf.CeilToInt(remaining) +
-                                    " seconds before sending another bug report.");
+                throw new Exception(LocaleLoader.Format("ccl_cmd_bugreport_cooldown",
+                    "Please wait {0} seconds before sending another bug report.", Mathf.CeilToInt(remaining)));
 
             _sending = true;
             _lastStartedAt = Time.realtimeSinceStartup;
-            WriteConsole("Sending! Thanks for contributing!"); // Cheers~
+            WriteConsole(LocaleLoader.Get("ccl_cmd_bugreport_sending",
+                "Sending! Thanks for contributing!")); // Cheers~
             CUCoreUtils.StartCoroutine(SendRoutine(reportRequest));
         }
 
@@ -72,14 +74,16 @@ namespace CUCoreLib.BugReporting
             var screenshot = false;
             if (args.Length > nextArgument && !bool.TryParse(args[nextArgument], out screenshot))
             {
-                error = "Screenshot must be 'true' or 'false'.";
+                error = LocaleLoader.Get("ccl_cmd_bugreport_screenshot_bool",
+                    "Screenshot must be 'true' or 'false'.");
                 return false;
             }
 
             var severity = BugReportSeverity.Medium;
             if (args.Length > nextArgument + 1 && !TryParseSeverity(args[nextArgument + 1], out severity))
             {
-                error = "Severity must be low, medium, high, or critical.";
+                error = LocaleLoader.Get("ccl_cmd_bugreport_severity_invalid",
+                    "Severity must be low, medium, high, or critical.");
                 return false;
             }
 
@@ -124,13 +128,15 @@ namespace CUCoreLib.BugReporting
                 return true;
             }
 
-            error = "The bug report description has an opening quote but no closing quote. " + GetUsage();
+            error = LocaleLoader.Format("ccl_cmd_bugreport_unclosed_quote",
+                "The bug report description has an opening quote but no closing quote. {0}", GetUsage());
             return false;
         }
 
         private static string GetUsage()
         {
-            return "Usage: bug-report [\"description text\"] [bool screenshot] [severity]";
+            return LocaleLoader.Get("ccl_cmd_bugreport_usage",
+                "Usage: bug-report [\"description text\"] [bool screenshot] [severity]");
         }
 
         private static IEnumerator SendRoutine(BugReportRequest request)
@@ -160,15 +166,18 @@ namespace CUCoreLib.BugReporting
 
                 if (result?.Success == true)
                 {
-                    var message = "Bug report sent successfully. ID: " + report.ReportId;
+                    var message = LocaleLoader.Format("ccl_cmd_bugreport_sent",
+                        "Bug report sent successfully. ID: {0}", report.ReportId);
                     CUCoreLibPlugin.Log?.LogInfo(message);
                     WriteConsole("<color=#66FF66>" + message + "</color>");
                 }
                 else
                 {
-                    var message = result?.Error ?? "The bug report did not send for some reason! Uh-oh.";
-                    CUCoreLibPlugin.Log?.LogWarning("Bug report " + report.ReportId + " failed: " + message);
-                    WriteConsole("<color=orange>Bug report failed: " + message + "</color>");
+                    var errorDetail = result?.Error ?? LocaleLoader.Get("ccl_cmd_bugreport_unknown_error",
+                        "The bug report did not send for some reason! Uh-oh.");
+                    CUCoreLibPlugin.Log?.LogWarning("Bug report " + report.ReportId + " failed: " + errorDetail);
+                    WriteConsole("<color=orange>" + LocaleLoader.Format("ccl_cmd_bugreport_failed",
+                        "Bug report failed: {0}", errorDetail) + "</color>");
                 }
             }
             finally
