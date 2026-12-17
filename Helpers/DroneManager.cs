@@ -12,8 +12,8 @@ namespace CUCoreLib.Helpers
     public static class DroneManager
     {
         private const int NumDrones = 20;
-        internal static short Tick = 0;
-        internal static DroneOverride?[] ActiveOverrides = new DroneOverride?[NumDrones];
+        private static short _tick = 0;
+        internal static readonly DroneOverride?[] ActiveOverrides = new DroneOverride?[NumDrones];
 
         // call this from within MusicManager.Update() to report that these overrides were applied there
         internal static void NotifyOverridesApplied()
@@ -22,11 +22,14 @@ namespace CUCoreLib.Helpers
             // 2 frames instead of just 1 to make sure every override gets a chance to apply.
             // Not doing this would probably be imperceptible because of how the drones fade in and out,
             // but this makes sure max volume is always possible.
-            Tick++;
-            if (Tick >= 2)
+            _tick++;
+            if (_tick >= 2)
             {
-                ActiveOverrides = new DroneOverride?[NumDrones];
-                Tick = 0;
+                for (var i = 0; i < ActiveOverrides.Length; i++)
+                {
+                    ActiveOverrides[i] = null;
+                }
+                _tick = 0;
             }
         }
 
