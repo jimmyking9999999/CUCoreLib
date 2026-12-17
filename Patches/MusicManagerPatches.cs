@@ -11,7 +11,7 @@ namespace CUCoreLib.Patches
     [HarmonyPatch]
     internal static class MusicManagerPatches
     {
-        private static void HandleDroneOverrides(MusicManager manager, ref bool[] musicPlaying, ref float[] volumeArray)
+        private static void HandleDroneOverrides(MusicManager manager, bool[] musicPlaying, float[] volumeArray)
         {
             var n1 = musicPlaying.Length;
             var n2 = volumeArray.Length;
@@ -100,8 +100,8 @@ namespace CUCoreLib.Patches
                 .Insert(
                     //push the 3 arguments to the stack
                     new CodeInstruction(OpCodes.Ldarg_0), // music manager ptr
-                    new CodeInstruction(OpCodes.Ldloca_S, flagArrLocalIndex),
-                    new CodeInstruction(OpCodes.Ldloca_S, volumeArrLocalIndex),
+                    new CodeInstruction(OpCodes.Ldloc_S, flagArrLocalIndex),
+                    new CodeInstruction(OpCodes.Ldloc_S, volumeArrLocalIndex),
                     // make the call
                     CodeInstruction.Call(typeof(MusicManagerPatches), nameof(HandleDroneOverrides))
                 )
