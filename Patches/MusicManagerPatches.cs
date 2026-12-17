@@ -44,7 +44,21 @@ namespace CUCoreLib.Patches
 
         [HarmonyPatch(typeof(MusicManager), "Update")]
         [HarmonyTranspiler]
-        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator il)
+        private static IEnumerable<CodeInstruction> TryTranspileUpdate(IEnumerable<CodeInstruction> instructions, ILGenerator il)
+        {
+            try
+            {
+                return TranspileUpdate(instructions, il);
+            }
+            catch (Exception e)
+            {
+                CUCoreLibPlugin.Log.LogError($"MusicManager.Update transpiler failed: {e}");
+                return instructions;
+            }
+        }
+
+
+        private static IEnumerable<CodeInstruction> TranspileUpdate(IEnumerable<CodeInstruction> instructions, ILGenerator il)
         {
             var cm = new CodeMatcher(instructions, il);
             // find the local indexes of the first 2 arrays created.
@@ -58,7 +72,6 @@ namespace CUCoreLib.Patches
                     (cm2) => cm2.Instruction.IsStloc()
                 ).Instruction;
             sbyte flagArrLocalIndex = (sbyte)GetLocalIndex(boolsArr); // was 2, last I checked
-
             var numArr = cm.Start().MatchForward(true,
                     new CodeMatch(OpCodes.Newarr, typeof(float))
                 )
