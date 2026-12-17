@@ -119,18 +119,16 @@ namespace CUCoreLib.Patches
         /// <exception cref="ArgumentException">if the given instruction is not a ldloc variant</exception>
         private static int GetLocalIndex(CodeInstruction code)
         {
-            if (code.opcode == OpCodes.Ldloc_0 || code.opcode == OpCodes.Stloc_0) return 0;
-            if (code.opcode == OpCodes.Ldloc_1 || code.opcode == OpCodes.Stloc_1) return 1;
-            if (code.opcode == OpCodes.Ldloc_2 || code.opcode == OpCodes.Stloc_2) return 2;
-            if (code.opcode == OpCodes.Ldloc_3 || code.opcode == OpCodes.Stloc_3) return 3;
+            int codeval = code.opcode.Value;
+            if (codeval >= OpCodes.Ldloc_0.Value && codeval <= OpCodes.Ldloc_3.Value) {
+                return codeval - OpCodes.Ldloc_0.Value;
+            } else if (codeval >= OpCodes.Stloc_0.Value && codeval <= OpCodes.Stloc_3.Value) {
+                return codeval - OpCodes.Stloc_0.Value;
+            }
             switch (code.operand)
             {
                 case LocalBuilder lb:
                     return lb.LocalIndex;
-                case int i:
-                    return i;
-                case byte b:
-                    return b;
                 default:
                     throw new ArgumentException($"CodeInstruction {code} is not ldloc or stloc variant");
             }
