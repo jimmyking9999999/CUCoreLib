@@ -1,6 +1,6 @@
 {
   "other": {
-    "credits": "Thanks for contibuting to the CUCoreLib localization! Valid lang code prefixes are the same as the game's locale prefixes (zh-CN, RU, etc). Feel free to put your name here.",
+    "ccl_locale_credits": "Thanks for contibuting to the CUCoreLib localization! Valid lang code prefixes are the same as the game's locale prefixes (zh-CN, RU, etc). Feel free to put your name here.",
 
     "ccl_reset_tab": "Reset tab",
     "ccl_reset_tab_desc": "Resets this tab's settings to default.",

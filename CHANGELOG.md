@@ -10,8 +10,10 @@ I figured that this would be nice to have, as to easily take a look at everythin
 # v1.2.1 (Nightly)
 
 ### New Stuff!
+- Added basic i18n for CUCoreLib itself. PRs are welcome! (https://github.com/jimmyking9999999/CUCoreLib/tree/main/Lang)
 - Expanded the `GunProperties` registry
 - Casualties Unknown v1.1 support!
+- Reset button for custom mod setting tab now only reset said tab, instead of all settings
 
 ### Changes
 - Removed `debugwatch`
