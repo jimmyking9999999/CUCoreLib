@@ -6,11 +6,12 @@ namespace CUCoreLib.Helpers
     [DisallowMultipleComponent]
     public sealed class AnimatedSpriteRenderer : MonoBehaviour
     {
+        [SerializeField] private string _animationId;
         private RegisteredSpriteAnimation _animation;
         private SpriteRenderer _renderer;
         private float _time;
 
-        public string AnimationId { get; private set; }
+        public string AnimationId => _animationId;
 
         private void Awake()
         {
@@ -34,7 +35,7 @@ namespace CUCoreLib.Helpers
 
         public void SetAnimation(string animationId, RegisteredSpriteAnimation animation)
         {
-            AnimationId = animationId;
+            _animationId = animationId;
             _animation = animation;
             _time = 0f;
             ApplyCurrentFrame();
@@ -42,6 +43,10 @@ namespace CUCoreLib.Helpers
 
         private void ApplyCurrentFrame()
         {
+            if (_renderer == null) _renderer = GetComponent<SpriteRenderer>();
+            if (_animation == null && !string.IsNullOrWhiteSpace(_animationId))
+                _animation = AssetLoader.GetCachedSpriteAnimation(_animationId);
+
             if (_renderer == null || _animation == null || _animation.Frames == null ||
                 _animation.Frames.Length == 0) return;
 
