@@ -92,6 +92,8 @@ namespace CUCoreLib.Patches
             var existingSetTile = ConsoleScript.Commands.FirstOrDefault(c => c.name == "settile");
             if (existingSetTile != null) ConsoleScript.Commands.Remove(existingSetTile);
 
+            // Command gets position suggestions from "position" prefix.
+            // Apply the translated argument to make the suggestion work properly.
             ConsoleScript.Commands.Add(new Command("spawncategory",
                 LocaleLoader.Get("ccl_cmd_spawncategory_desc",
                     "Spawns all items from a given loot pool with zero gravity."),
@@ -135,8 +137,7 @@ namespace CUCoreLib.Patches
                 }, BuildSpawnCategoryAutofill(),
                 (LocaleLoader.Get("ccl_cmd_spawncategory_arg0_name", "category"),
                     LocaleLoader.Get("ccl_cmd_spawncategory_arg0_desc", "The ID of the category to spawn from.")),
-                (LocaleLoader.Get("ccl_cmd_spawncategory_arg1_name", "position"),
-                    LocaleLoader.Get("ccl_cmd_spawncategory_arg1_desc", "Where to spawn the item")),
+                ("position", LocaleLoader.Get("ccl_cmd_spawncategory_arg1_desc", "Where to spawn the item")),
                 (LocaleLoader.Get("ccl_cmd_spawncategory_arg2_name", "modGUID"),
                     LocaleLoader.Get("ccl_cmd_spawncategory_arg2_desc",
                         "Optional BepInEx plugin GUID filter for the modded category. Use normal for no filter."))));
@@ -178,8 +179,7 @@ namespace CUCoreLib.Patches
                 }, BuildCustomSpawnAutofill(),
                 (LocaleLoader.Get("ccl_cmd_cuspawn_arg0_name", "id"),
                     LocaleLoader.Get("ccl_cmd_cuspawn_arg0_desc", "Item or object ID.")),
-                (LocaleLoader.Get("ccl_cmd_cuspawn_arg1_name", "position"),
-                    LocaleLoader.Get("ccl_cmd_cuspawn_arg1_desc", "Spawn position.")),
+                ("position", LocaleLoader.Get("ccl_cmd_cuspawn_arg1_desc", "Spawn position.")),
                 (LocaleLoader.Get("ccl_cmd_cuspawn_arg2_name", "condition"),
                     LocaleLoader.Get("ccl_cmd_cuspawn_arg2_desc", "Item condition.")),
                 (LocaleLoader.Get("ccl_cmd_cuspawn_arg3_name", "count"),
@@ -232,8 +232,7 @@ namespace CUCoreLib.Patches
                 }, BuildSetTileAutofill(),
                 (LocaleLoader.Get("ccl_cmd_settile_arg0_name", "tileIndex"),
                     LocaleLoader.Get("ccl_cmd_settile_arg0_desc", "Vanilla index or registered custom tile ID/index.")),
-                (LocaleLoader.Get("ccl_cmd_settile_arg1_name", "position"),
-                    LocaleLoader.Get("ccl_cmd_settile_arg1_desc", "Tile position."))));
+                ("position", LocaleLoader.Get("ccl_cmd_settile_arg1_desc", "Tile position."))));
 
             // Might need to change this command to `structure` and add compat with custom structures, but for now this is fine.
             ConsoleScript.Commands.Add(new Command("setstructure",
@@ -260,9 +259,9 @@ namespace CUCoreLib.Patches
                 }, new Dictionary<int, List<string>> { { 0, StructureRegistry.GetRegisteredIds().ToList() } },
                 (LocaleLoader.Get("ccl_cmd_setstructure_arg0_name", "structureId"),
                     LocaleLoader.Get("ccl_cmd_setstructure_arg0_desc", "Registered structure ID.")),
-                (LocaleLoader.Get("ccl_cmd_setstructure_arg1_name", "position"),
-                    LocaleLoader.Get("ccl_cmd_setstructure_arg1_desc", "Structure center position."))));
+                ("position", LocaleLoader.Get("ccl_cmd_setstructure_arg1_desc", "Structure center position."))));
 
+            RefreshLocalizedCommands();
             ConsoleCommandRegistry.InjectRegisteredCommands();
             RefreshRuntimeAutofill();
             HookHealCommand();
@@ -739,7 +738,7 @@ namespace CUCoreLib.Patches
             var customSpawnCommand = ConsoleScript.SearchExact("cuspawn");
             if (customSpawnCommand == null) return;
 
-            customSpawnCommand.argAutofill = BuildCustomSpawnAutofill();
+            customSpawnCommand.argAutofill[0] = BuildCustomSpawnAutofill()[0];
         }
 
         private static IEnumerable<string> GetVanillaSpawnIds()
@@ -985,7 +984,7 @@ namespace CUCoreLib.Patches
             var setTileCommand = ConsoleScript.SearchExact("settile");
             if (setTileCommand == null) return;
 
-            setTileCommand.argAutofill = BuildSetTileAutofill();
+            setTileCommand.argAutofill[0] = BuildSetTileAutofill()[0];
         }
 
         private static Dictionary<int, List<string>> BuildReloadContentAutofill()
