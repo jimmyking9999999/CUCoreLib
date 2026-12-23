@@ -226,6 +226,7 @@
         <Compile Include="Helpers\CCLBase.cs"/>
         <Compile Include="Helpers\CUCoreUtils.cs"/>
         <Compile Include="Helpers\CraftingTabStrip.cs"/>
+        <Compile Include="Helpers\DroneManager.cs" />
         <Compile Include="Helpers\LiquidVisualHelper.cs"/>
         <Compile Include="Helpers\CustomBuildingRuntime.cs"/>
         <Compile Include="Helpers\CCLBody.cs"/>
@@ -259,6 +260,7 @@
         <Compile Include="Patches\KrokMpCompatibilityPatches.cs"/>
         <Compile Include="Patches\KrokMpHealPatches.cs"/>
         <Compile Include="Patches\KrokMpWorldChunkPatches.cs"/>
+        <Compile Include="Patches\MusicManagerPatches.cs" />
         <Compile Include="Patches\QoLUnknownCompatibilityPatches.cs"/>
         <Compile Include="Patches\LaunchOverridePatches.cs"/>
         <Compile Include="Patches\ItemRegistryPatches.cs"/>
