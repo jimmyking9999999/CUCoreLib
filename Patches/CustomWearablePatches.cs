@@ -18,8 +18,7 @@ namespace CUCoreLib.Patches
         {
             if (!HasWearableSlotConflict(__instance, item, out _)) return true;
 
-            // Route through WearWearable so the normal "already wearing" alert is shown,
-            // but do not let vanilla drop a wearable whose full slot string happened to match.
+            // Route through WearWearable
             __instance.WearWearable(item);
             return false;
         }
@@ -144,6 +143,22 @@ namespace CUCoreLib.Patches
                 ApplySprite(item, icon);
 
             ItemRegistryPatches.ApplyCustomItemRuntime(item, visualonly: true);
+        }
+        [HarmonyPatch(typeof(Wearable), "ClearSprites")]
+        [HarmonyPrefix]
+        private static void DetachSecondarySpritesBeforeClear(Wearable __instance)
+        {
+            if (__instance == null || __instance.secondaryObjects == null) return;
+
+            for (var i = 0; i < __instance.secondaryObjects.Length; i++)
+            {
+                var obj = __instance.secondaryObjects[i];
+                if (obj == null) continue;
+
+                var parent = obj.transform.parent;
+                if (parent != null && parent.gameObject.activeInHierarchy)
+                    obj.transform.SetParent(null, false);
+            }
         }
 
         [HarmonyPatch(typeof(Wearable), "CreateSprites")]
