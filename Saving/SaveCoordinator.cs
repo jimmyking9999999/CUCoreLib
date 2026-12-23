@@ -554,7 +554,7 @@ namespace CUCoreLib.Saving
 
         private static bool TryGetSavePath(bool afterSave, out KrokMpSaveScope scope, out string path)
         {
-            scope = MultiplayerBridge.GetKrokMpSaveScope(out var directory);
+            scope = MultiplayerBridge.GetKrokMpSaveScope(afterSave, out var resolvedPath);
             switch (scope)
             {
                 case KrokMpSaveScope.NotActive:
@@ -562,9 +562,11 @@ namespace CUCoreLib.Saving
                     return !string.IsNullOrEmpty(path);
                 case KrokMpSaveScope.Shared:
                 case KrokMpSaveScope.Player:
-                    path = Path.Combine(directory, "save.sv");
-                    return true;
+                case KrokMpSaveScope.SharedAndPlayer:
+                    path = resolvedPath;
+                    return !string.IsNullOrEmpty(path);
                 case KrokMpSaveScope.Client:
+                case KrokMpSaveScope.Skip:
                     path = null;
                     return false;
                 default:

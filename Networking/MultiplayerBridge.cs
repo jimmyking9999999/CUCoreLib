@@ -21,6 +21,8 @@ namespace CUCoreLib.Networking
         Client,
         Shared,
         Player,
+        SharedAndPlayer,
+        Skip,
         Unsupported
     }
 
@@ -123,9 +125,9 @@ namespace CUCoreLib.Networking
         public static bool IsHost => GetNetBool("IsHost");
         public static bool IsConnected => GetNetBool("IsConnected");
 
-        internal static KrokMpSaveScope GetKrokMpSaveScope(out string directory)
+        internal static KrokMpSaveScope GetKrokMpSaveScope(bool afterSave, out string savePath)
         {
-            directory = null;
+            savePath = null;
             if (!IsKrokMpExpected()) return KrokMpSaveScope.NotActive;
 
             try
@@ -146,10 +148,47 @@ namespace CUCoreLib.Networking
                     return KrokMpSaveScope.Client;
 
                 var savesType = _krokAssembly.GetType(SavesystemPatchTypeName, false);
-                var replacement = savesType?.GetField("savedatapathreplacement",
-                    BindingFlags.Public | BindingFlags.Static)?.GetValue(null) as string;
-                var root = savesType?.GetProperty("mpsavefolder", BindingFlags.Public | BindingFlags.Static)
-                    ?.GetValue(null, null) as string;
+                if (savesType == null)
+                    return KrokMpSaveScope.Unsupported;
+
+                const BindingFlags staticFlags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
+
+                // slotN.sv for host, slotN/<id>.sv for guests
+                var contextField = savesType.GetField(afterSave ? "ContextWritingFile" : "ContextLoadingFile",
+                    staticFlags);
+                if (contextField != null)
+                {
+                    var contextPath = contextField.GetValue(null) as string;
+                    if (string.IsNullOrWhiteSpace(contextPath))
+                        return KrokMpSaveScope.Skip;
+
+                    var usesSlotLayout = savesType.GetProperty("UsesSlotLayout", staticFlags)?.GetValue(null, null) is bool slotLayout && slotLayout;
+                    var contextRoot = (usesSlotLayout
+                        ? savesType.GetProperty("mpsavefolder", staticFlags)?.GetValue(null, null)
+                        : savesType.GetProperty("SessionSaveFolder", staticFlags)?.GetValue(null, null)
+                          ?? savesType.GetProperty("mpsavefolder", staticFlags)?.GetValue(null, null)) as string;
+                    if (string.IsNullOrWhiteSpace(contextRoot))
+                        return KrokMpSaveScope.Unsupported;
+
+                    var normalizedFile = Path.GetFullPath(contextPath);
+                    var normalizedFileDir = (Path.GetDirectoryName(normalizedFile) ?? string.Empty)
+                        .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    var normalizedContextRoot = Path.GetFullPath(contextRoot)
+                        .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    savePath = normalizedFile;
+
+                    if (string.Equals(normalizedFileDir, normalizedContextRoot, StringComparison.OrdinalIgnoreCase))
+                        return usesSlotLayout ? KrokMpSaveScope.SharedAndPlayer : KrokMpSaveScope.Shared;
+
+                    var contextRootPrefix = normalizedContextRoot + Path.DirectorySeparatorChar;
+                    return normalizedFileDir.StartsWith(contextRootPrefix, StringComparison.OrdinalIgnoreCase)
+                        ? KrokMpSaveScope.Player
+                        : KrokMpSaveScope.Unsupported;
+                }
+
+                // pre-slot for <v1.1:<v5.5
+                var replacement = savesType.GetField("savedatapathreplacement", staticFlags)?.GetValue(null) as string;
+                var root = savesType.GetProperty("mpsavefolder", staticFlags)?.GetValue(null, null) as string;
                 if (string.IsNullOrWhiteSpace(replacement) || string.IsNullOrWhiteSpace(root))
                     return KrokMpSaveScope.Unsupported;
 
@@ -157,7 +196,7 @@ namespace CUCoreLib.Networking
                     .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
                 var normalizedRoot = Path.GetFullPath(root)
                     .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                directory = normalizedReplacement;
+                savePath = Path.Combine(normalizedReplacement, "save.sv");
 
                 if (string.Equals(normalizedReplacement, normalizedRoot, StringComparison.OrdinalIgnoreCase))
                     return KrokMpSaveScope.Shared;
