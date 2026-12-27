@@ -1,0 +1,57 @@
+---
+title: "Drones"
+label: "Drones"
+crumb: "Misc / API"
+lead: "Dynamic music that plays based on player state, enemies, and the environment"
+description: "DroneManager reference for Casualties: Unknown mods: play music based on what's happening"
+---
+## How to use
+The game provides `MusicManager.StartDrone(index)` and `MusicManager.StopDrone(index)`, but many dynamic drones are controlled directly in `MusicManager.Update()` and ignore those functions. The `DroneManager` can control them.
+
+Call `CUCoreLib.Helpers.DroneManager.Drone(index, playing, volume)` every frame to take control of a drone's state. Volume should be between 0 and 1 where 0 is silent and 1 is max volume.
+
+The drone will gradually fade to your given state over time, and fade back to its normal state after it stops getting called. You can call `MusicManager.StartDrone(index)` and `MusicManager.StopDrone(index)` alongside `DroneManager.Drone(index, playing, volume)` to bypass the fade in/out effects.
+
+---
+
+## Drone Indexes
+See [the wiki](https://scavprototype.wiki.gg/wiki/Soundtrack) to hear most of them, and to see what conditions they are normally played under.
+| index | drone name |
+| --- | --- |
+| 0 | PainDrone |
+| 1 | isthistheend |
+| 2 | exhausted |
+| 3 | tired |
+| 4 | Biohazard |
+| 5 | SpidersInTheDark |
+| 6 | despair |
+| 7 | HostileEncounter |
+| 8 | drowning |
+| 9 | TheresHundreds |
+| 10 | RUN_FOR_YOUR_LIFE |
+| 11 | CombatInTheCold |
+| 12 | amurderofyourown |
+| 13 | CaveIn |
+| 14 | radlinepulse |
+| 15 | CHASE_IT_DOWN |
+| 16 | FamiliarFace |
+| 17 | ThreatSimulacrum |
+| 18 | paranormalthreat |
+| 19 | ScorchedSteel |
+
+```csharp panel title="UseDroneManager.cs"
+public void Update(){
+    var status = body.GetStatus<MyBodyStatus>();
+    if (status.BioChipFrying)
+    {
+        // play radlinepulse to indicate the biochip is angy.
+        // This fires every frame, and nothing needs to be done
+        // to stop it. It will fade on its own.
+        DroneManager.Drone(14, true, 1f);
+    }else{
+        // make radlinepulse stop immediately and not fade out for dramatic effect
+        // It would still fade out on its own without this, though
+        MusicManager.main.StopDrone(14);
+    }
+}
+```

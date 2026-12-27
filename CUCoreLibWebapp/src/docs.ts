@@ -8,7 +8,7 @@ export const navGroups: Array<{ label: string; pages: string[] }> = [
   { label: "Items / Liquids", pages: ["assets", "audio", "item", "advanced-item", "custom-item-scripts", "recipe", "liquids", "liquid-tiles", "guns"] },
   { label: "Player", pages: ["player", "statuses", "limb-statuses", "moodles"] },
   { label: "World", pages: ["building-entities", "advanced-building-entities", "minigames", "tiles", "traps", "enemies", "multi-block-structures"] },
-  { label: "Misc / API", pages: ["debug-testing", "utils", "console", "tools", "visuals", "shaders-vfx", "settings", "locale", "saving", "animations", "multi-mod-compatibility"] }
+  { label: "Misc / API", pages: ["debug-testing", "utils", "console", "tools", "visuals", "shaders-vfx", "drones", "settings", "locale", "saving", "animations", "multi-mod-compatibility"] }
 ];
 
 export type DocEntry = CollectionEntry<"docs">;
