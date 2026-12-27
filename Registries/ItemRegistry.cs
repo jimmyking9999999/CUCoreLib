@@ -40,7 +40,7 @@ namespace CUCoreLib.Registries
             new Dictionary<string, ItemInfo>(StringComparer.OrdinalIgnoreCase);
 
         private static readonly RegistrationOwnershipIndex<string> ItemOwners =
-            new RegistrationOwnershipIndex<string>(StringComparer.OrdinalIgnoreCase);
+            new RegistrationOwnershipIndex<string>(StringComparer.OrdinalIgnoreCase, "item");
 
         // In-game decals are manually blacklisted. Which is probably really bad to do, but it's not too dangerous if it fails after an update
         private static readonly HashSet<string> IgnoredMissingIconIds =
@@ -713,6 +713,7 @@ namespace CUCoreLib.Registries
         {
             info = null;
             if (string.IsNullOrWhiteSpace(id)) return false;
+            if (RegisteredItems.TryGetValue(id, out info)) return true;
 
             return RegisteredItems.TryGetValue(SpawnIdHelpers.NormalizeSpawnId(id), out info);
         }

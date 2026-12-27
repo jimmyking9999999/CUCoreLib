@@ -71,6 +71,7 @@ namespace CUCoreLib.Patches
         private static void ApplyLocaleOverlays()
         {
             LocaleLoader.ApplyActiveLocaleOverlay();
+            TileRegistry.ClearBlockInfoCache();
             Bootstrap.BuiltInCommandRegistrar.RefreshLocalizedCommands();
             ConsolePatch.RefreshLocalizedCommands();
         }

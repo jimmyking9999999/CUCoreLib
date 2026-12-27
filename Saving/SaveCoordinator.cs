@@ -24,20 +24,24 @@ namespace CUCoreLib.Saving
         private const int SchemaVersion = 1;
 
         private static bool _warnedUnsupportedKrokMpScope;
+        private static bool _inOuterMpLoad;
+        private static bool _sharedRestoredThisLoad;
 
         internal sealed class LoadState
         {
             internal readonly KrokMpSaveScope Scope;
             internal readonly JObject Payload;
+            internal readonly JObject SharedPayload;
             internal readonly Body Body;
             internal readonly PlayerCamera PlayerCamera;
             internal readonly WorldGeneration World;
 
-            internal LoadState(KrokMpSaveScope scope, JObject payload, Body body, PlayerCamera playerCamera,
-                WorldGeneration world)
+            internal LoadState(KrokMpSaveScope scope, JObject payload, JObject sharedPayload, Body body,
+                PlayerCamera playerCamera, WorldGeneration world)
             {
                 Scope = scope;
                 Payload = payload;
+                SharedPayload = sharedPayload;
                 Body = body;
                 PlayerCamera = playerCamera;
                 World = world;
@@ -48,12 +52,13 @@ namespace CUCoreLib.Saving
         {
             try
             {
-                if (!TryGetSavePath(true, out var scope, out var path)) return;
+                if (!TryGetSavePath(true, out var scope, out var path, out var sharedPath)) return;
                 if (!File.Exists(path)) return;
 
                 var playerCamera = PlayerCamera.main;
                 var body = playerCamera != null ? playerCamera.body : null;
-                var cuRoot = CapturePayload(scope, body, playerCamera, WorldGeneration.world);
+                var world = WorldGeneration.world;
+                var cuRoot = CapturePayload(scope, body, playerCamera, world);
 
                 var json = SaveSystem.Unzip(File.ReadAllBytes(path));
                 var saveRoot = JObject.Parse(json);
@@ -62,6 +67,9 @@ namespace CUCoreLib.Saving
                 if (cuRoot != null && !IsEmptyPayload(cuRoot)) saveRoot[RootKey] = cuRoot;
                 var updatedJson = JsonConvert.SerializeObject(saveRoot, Formatting.None);
                 File.WriteAllBytes(path, SaveSystem.Zip(updatedJson));
+
+                if (!string.IsNullOrEmpty(sharedPath))
+                    WriteSharedSidecar(sharedPath, body, playerCamera, world);
             }
             catch (Exception ex)
             {
@@ -91,20 +99,41 @@ namespace CUCoreLib.Saving
         {
             try
             {
-                if (!TryGetSavePath(false, out var scope, out var path)) return null;
+                if (!TryGetSavePath(false, out var scope, out var path, out var sharedPath))
+                {
+                    if (scope == KrokMpSaveScope.Skip)
+                    {
+                        _inOuterMpLoad = true;
+                        _sharedRestoredThisLoad = false;
+                    }
+
+                    return null;
+                }
+
                 if (scope == KrokMpSaveScope.NotActive && (!SaveSystem.loadedRun || !SaveSystem.HasSave())) return null;
                 if (!File.Exists(path)) return null;
 
                 var json = SaveSystem.Unzip(File.ReadAllBytes(path));
                 var saveRoot = JObject.Parse(json);
                 var payload = saveRoot[RootKey] as JObject;
+                JObject sharedPayload = null;
+
                 if (scope != KrokMpSaveScope.Player)
+                {
                     WorldSettingsRegistry.ReadValues(payload?["worldSettings"] as JObject);
-                if (payload == null) return null;
+                }
+                else if (!string.IsNullOrEmpty(sharedPath) && ShouldRestoreSharedNow())
+                {
+                    _sharedRestoredThisLoad = true;
+                    sharedPayload = ReadSharedPayload(sharedPath);
+                    WorldSettingsRegistry.ReadValues(sharedPayload?["worldSettings"] as JObject);
+                }
+
+                if (payload == null && sharedPayload == null) return null;
 
                 var playerCamera = PlayerCamera.main;
-                return new LoadState(scope, payload, playerCamera != null ? playerCamera.body : null, playerCamera,
-                    WorldGeneration.world);
+                return new LoadState(scope, payload, sharedPayload, playerCamera != null ? playerCamera.body : null,
+                    playerCamera, WorldGeneration.world);
             }
             catch (Exception ex)
             {
@@ -115,22 +144,31 @@ namespace CUCoreLib.Saving
 
         internal static void ApplyRestore(LoadState state)
         {
-            if (state == null || state.Payload == null || !SaveSystem.loadedRun) return;
+            if (state == null)
+            {
+                // Resets once (outer TryLoadGame return)
+                if (!MultiplayerBridge.IsKrokMpInFileContext(false))
+                    EndOuterMpLoad();
+                return;
+            }
+
+            if ((state.Payload == null && state.SharedPayload == null) || !SaveSystem.loadedRun) return;
 
             try
             {
                 var restoreContext = new SaveRestoreContext(state.Body, state.PlayerCamera, state.World);
+                var sharedPayload = state.SharedPayload ?? (state.Scope != KrokMpSaveScope.Player ? state.Payload : null);
 
-                if (state.Scope != KrokMpSaveScope.Player)
+                if (sharedPayload != null)
                 {
-                    WarnUnknownProviders(state.Payload["global"] as JObject, SaveRegistry.GlobalProviderKeys, "global");
-                    WarnUnknownProviders(state.Payload["world"] as JObject, SaveRegistry.WorldProviderKeys, "world");
-                    ApplyGlobalProviders(state.Payload["global"] as JObject, restoreContext);
-                    ApplyWorldProviders(state.Payload["world"] as JObject, restoreContext, state.Body, state.PlayerCamera,
+                    WarnUnknownProviders(sharedPayload["global"] as JObject, SaveRegistry.GlobalProviderKeys, "global");
+                    WarnUnknownProviders(sharedPayload["world"] as JObject, SaveRegistry.WorldProviderKeys, "world");
+                    ApplyGlobalProviders(sharedPayload["global"] as JObject, restoreContext);
+                    ApplyWorldProviders(sharedPayload["world"] as JObject, restoreContext, state.Body, state.PlayerCamera,
                         state.World);
                 }
 
-                if (state.Scope != KrokMpSaveScope.Shared && state.Body != null)
+                if (state.Scope != KrokMpSaveScope.Shared && state.Payload != null && state.Body != null)
                 {
                     ApplyBodyState(state.Body, state.Payload, restoreContext);
                     ApplyItemProviders(state.Body, state.Payload["items"] as JObject, restoreContext);
@@ -141,6 +179,59 @@ namespace CUCoreLib.Saving
             catch (Exception ex)
             {
                 SaveLogger.Warn("Unexpected failure while restoring CUCoreLib save payload D:", ex);
+            }
+        }
+
+        private static bool ShouldRestoreSharedNow()
+        {
+            return !_sharedRestoredThisLoad && (_inOuterMpLoad || MultiplayerBridge.IsKrokMpLoadPending());
+        }
+
+        private static void EndOuterMpLoad()
+        {
+            _inOuterMpLoad = false;
+            _sharedRestoredThisLoad = false;
+        }
+
+        private static void WriteSharedSidecar(string sharedPath, Body body, PlayerCamera playerCamera,
+            WorldGeneration world)
+        {
+            var root = new JObject
+            {
+                ["version"] = SchemaVersion
+            };
+            PopulateSharedPayload(root, body, playerCamera, world);
+
+            if (IsEmptyPayload(root))
+            {
+                if (File.Exists(sharedPath)) File.Delete(sharedPath);
+                return;
+            }
+
+            var directory = Path.GetDirectoryName(sharedPath);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+            File.WriteAllText(sharedPath, JsonConvert.SerializeObject(root, Formatting.None));
+        }
+
+        private static JObject ReadSharedPayload(string sharedPath)
+        {
+            if (string.IsNullOrEmpty(sharedPath) || !File.Exists(sharedPath)) return null;
+
+            try
+            {
+                if (sharedPath.EndsWith(".sv", StringComparison.OrdinalIgnoreCase))
+                {
+                    var json = SaveSystem.Unzip(File.ReadAllBytes(sharedPath));
+                    var root = JObject.Parse(json);
+                    return root[RootKey] as JObject;
+                }
+
+                return JObject.Parse(File.ReadAllText(sharedPath));
+            }
+            catch (Exception ex)
+            {
+                SaveLogger.Warn("Failed to read CUCoreLib save from '" + sharedPath + "...", ex);
+                return null;
             }
         }
 
@@ -187,12 +278,7 @@ namespace CUCoreLib.Saving
             };
 
             if (scope != KrokMpSaveScope.Player)
-            {
-                root["global"] = CaptureGlobalProviders() ?? new JObject();
-                root["world"] = CaptureWorldProviders(body, playerCamera, world) ?? new JObject();
-                var worldSettings = WorldSettingsRegistry.WriteValues();
-                if (worldSettings.Count > 0) root["worldSettings"] = worldSettings;
-            }
+                PopulateSharedPayload(root, body, playerCamera, world);
 
             if (scope != KrokMpSaveScope.Shared)
             {
@@ -202,6 +288,15 @@ namespace CUCoreLib.Saving
             }
 
             return root;
+        }
+
+        private static void PopulateSharedPayload(JObject root, Body body, PlayerCamera playerCamera,
+            WorldGeneration world)
+        {
+            root["global"] = CaptureGlobalProviders() ?? new JObject();
+            root["world"] = CaptureWorldProviders(body, playerCamera, world) ?? new JObject();
+            var worldSettings = WorldSettingsRegistry.WriteValues();
+            if (worldSettings.Count > 0) root["worldSettings"] = worldSettings;
         }
 
         private static JObject CaptureGlobalProviders()
@@ -552,9 +647,9 @@ namespace CUCoreLib.Saving
             return newestTime >= DateTime.UtcNow.AddSeconds(-30) ? newest : null;
         }
 
-        private static bool TryGetSavePath(bool afterSave, out KrokMpSaveScope scope, out string path)
+        private static bool TryGetSavePath(bool afterSave, out KrokMpSaveScope scope, out string path, out string sharedPath)
         {
-            scope = MultiplayerBridge.GetKrokMpSaveScope(afterSave, out var resolvedPath);
+            scope = MultiplayerBridge.GetKrokMpSaveScope(afterSave, out var resolvedPath, out sharedPath);
             switch (scope)
             {
                 case KrokMpSaveScope.NotActive:

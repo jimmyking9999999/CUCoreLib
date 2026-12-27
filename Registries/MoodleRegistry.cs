@@ -14,6 +14,7 @@ namespace CUCoreLib.Registries
         private const float VanillaMoodlePixelsPerUnit = 33.33f;
         private static readonly List<IBodyMoodleContributor> BodyContributors = new List<IBodyMoodleContributor>();
         private static readonly List<ILimbMoodleContributor> LimbContributors = new List<ILimbMoodleContributor>();
+        private static readonly List<StatusMoodleDefinition> DeferredSideMoodles = new List<StatusMoodleDefinition>();
 
         private static readonly Dictionary<string, QueuedMoodle> QueuedMoodles =
             new Dictionary<string, QueuedMoodle>(StringComparer.Ordinal);
@@ -193,6 +194,47 @@ namespace CUCoreLib.Registries
                 holdSeconds,
                 animationId
             );
+        }
+
+        internal static void BeginMoodleRefresh()
+        {
+            DeferredSideMoodles.Clear();
+        }
+
+        internal static void AddBodyMoodlesAndBufferSide(MoodleManager manager, Body body)
+        {
+            if (manager == null || body == null) return;
+
+            for (var i = 0; i < BodyContributors.Count; i++)
+            {
+                var moodle = BodyContributors[i].Build(body);
+                if (moodle == null) continue;
+                if (moodle.Important) AddMoodle(manager, moodle, true);
+                else DeferredSideMoodles.Add(moodle);
+            }
+        }
+
+        internal static void AddLimbMoodlesAndBufferSide(MoodleManager manager, Limb limb)
+        {
+            if (manager == null || limb == null) return;
+
+            for (var i = 0; i < LimbContributors.Count; i++)
+            {
+                var moodle = LimbContributors[i].Build(limb);
+                if (moodle == null) continue;
+                if (moodle.Important) AddMoodle(manager, moodle, true);
+                else DeferredSideMoodles.Add(moodle);
+            }
+        }
+
+        internal static void FlushDeferredSideMoodles(MoodleManager manager)
+        {
+            if (manager == null || DeferredSideMoodles.Count == 0) return;
+
+            for (var i = 0; i < DeferredSideMoodles.Count; i++)
+                AddMoodle(manager, DeferredSideMoodles[i], false);
+
+            DeferredSideMoodles.Clear();
         }
 
         internal static void AddBodyMoodles(MoodleManager manager, Body body, bool important)

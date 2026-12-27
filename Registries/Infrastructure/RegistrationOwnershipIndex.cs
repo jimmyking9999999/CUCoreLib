@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CUCoreLib.Networking;
 
 namespace CUCoreLib.Registries.Infrastructure
 {
@@ -7,13 +8,15 @@ namespace CUCoreLib.Registries.Infrastructure
     {
         private readonly Dictionary<TKey, string> ownerByKey;
         private readonly Dictionary<string, HashSet<TKey>> keysByOwner;
+        private readonly string entryKind;
         private string activeOwnerId;
 
-        internal RegistrationOwnershipIndex(IEqualityComparer<TKey> keyComparer = null)
+        internal RegistrationOwnershipIndex(IEqualityComparer<TKey> keyComparer = null, string entryKind = null)
         {
             var comparer = keyComparer ?? EqualityComparer<TKey>.Default;
             ownerByKey = new Dictionary<TKey, string>(comparer);
             keysByOwner = new Dictionary<string, HashSet<TKey>>(StringComparer.OrdinalIgnoreCase);
+            this.entryKind = entryKind;
             KeyComparer = comparer;
         }
 
@@ -32,6 +35,10 @@ namespace CUCoreLib.Registries.Infrastructure
             if (ownerByKey.TryGetValue(key, out var previousOwnerId))
             {
                 if (string.Equals(previousOwnerId, ownerId, StringComparison.OrdinalIgnoreCase)) return;
+
+                if (entryKind != null && !MultiplayerSyncRegistry.IsApplyingSnapshot)
+                    CUCoreLibPlugin.Log?.LogWarning(
+                        $"{previousOwnerId} and {ownerId} share the same ID for {entryKind} '{key}'!");
 
                 RemoveFromOwner(previousOwnerId, key);
             }

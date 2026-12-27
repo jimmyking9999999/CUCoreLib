@@ -120,6 +120,7 @@ namespace CUCoreLib.Patches
         private static void SaveWetnessOnCustomTile(LiquidAffect __instance, out float __state)
         {
             __state = float.NaN;
+            if (!LiquidTileRegistry.HasCustomTiles) return;
             var body = LiquidAffectBody(__instance);
             if (body == null || FluidManager.main == null || WorldGeneration.world == null) return;
 

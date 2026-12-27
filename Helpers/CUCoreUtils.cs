@@ -386,11 +386,23 @@ namespace CUCoreLib.Helpers
 
         internal static void RaiseOnCrafted(Body player, Recipe recipe, IReadOnlyList<Item> results)
         {
-            RaisePlayerEvent(player, () =>
+            if (player == null || (OnCrafted == null && OnCraftedPlayer == null)) return;
+
+            var previousPlayer = EventPlayer;
+            EventPlayer = player;
+            try
             {
                 OnCraftedPlayer?.Invoke(player, recipe, results);
                 if (IsLocalPlayer(player)) OnCrafted?.Invoke(recipe, results);
-            });
+            }
+            catch (Exception ex)
+            {
+                CUCoreLibPlugin.Log?.LogError("A CUCoreUtils player event subscriber threw! \n" + ex);
+            }
+            finally
+            {
+                EventPlayer = previousPlayer;
+            }
         }
 
         internal static void RaiseOnEat(Body player, Item item) => RaiseItemEvent(OnEat, OnEatPlayer, player, item);
@@ -410,29 +422,65 @@ namespace CUCoreLib.Helpers
 
         internal static void RaiseOnDamaged(Body player, Limb limb, float damage)
         {
-            RaisePlayerEvent(player, () =>
+            if (player == null || (OnDamaged == null && OnDamagedPlayer == null)) return;
+
+            var previousPlayer = EventPlayer;
+            EventPlayer = player;
+            try
             {
                 OnDamagedPlayer?.Invoke(player, limb, damage);
                 if (IsLocalPlayer(player)) OnDamaged?.Invoke(limb, damage);
-            });
+            }
+            catch (Exception ex)
+            {
+                CUCoreLibPlugin.Log?.LogError("A CUCoreUtils player event subscriber threw! \n" + ex);
+            }
+            finally
+            {
+                EventPlayer = previousPlayer;
+            }
         }
 
         internal static void RaiseOnLevelUp(Body player, SkillStat stat, int oldLevel, int newLevel)
         {
-            RaisePlayerEvent(player, () =>
+            if (player == null || (OnLevelUp == null && OnLevelUpPlayer == null)) return;
+
+            var previousPlayer = EventPlayer;
+            EventPlayer = player;
+            try
             {
                 OnLevelUpPlayer?.Invoke(player, stat, oldLevel, newLevel);
                 if (IsLocalPlayer(player)) OnLevelUp?.Invoke(stat, oldLevel, newLevel);
-            });
+            }
+            catch (Exception ex)
+            {
+                CUCoreLibPlugin.Log?.LogError("A CUCoreUtils player event subscriber threw! \n" + ex);
+            }
+            finally
+            {
+                EventPlayer = previousPlayer;
+            }
         }
 
         internal static void RaiseOnItemHoverDrop(Body player, Item dragged, Item target)
         {
-            RaisePlayerEvent(player, () =>
+            if (player == null || (OnItemHoverDrop == null && OnItemHoverDropPlayer == null)) return;
+
+            var previousPlayer = EventPlayer;
+            EventPlayer = player;
+            try
             {
                 OnItemHoverDropPlayer?.Invoke(player, dragged, target);
                 if (IsLocalPlayer(player)) OnItemHoverDrop?.Invoke(dragged, target);
-            });
+            }
+            catch (Exception ex)
+            {
+                CUCoreLibPlugin.Log?.LogError("A CUCoreUtils player event subscriber threw! \n" + ex);
+            }
+            finally
+            {
+                EventPlayer = previousPlayer;
+            }
         }
 
         private static bool IsLocalPlayer(Body player)
@@ -442,13 +490,23 @@ namespace CUCoreLib.Helpers
 
         private static void RaiseItemEvent(Action<Item> local, Action<Body, Item> any, Body player, Item item)
         {
-            if (local == null && any == null) return;
+            if (player == null || (local == null && any == null)) return;
 
-            RaisePlayerEvent(player, () =>
+            var previousPlayer = EventPlayer;
+            EventPlayer = player;
+            try
             {
                 any?.Invoke(player, item);
                 if (IsLocalPlayer(player)) local?.Invoke(item);
-            });
+            }
+            catch (Exception ex)
+            {
+                CUCoreLibPlugin.Log?.LogError("A CUCoreUtils player event subscriber threw:\n" + ex);
+            }
+            finally
+            {
+                EventPlayer = previousPlayer;
+            }
         }
 
         // These run inside vanilla item/inventory methods
@@ -730,7 +788,7 @@ namespace CUCoreLib.Helpers
         /// The vanilla INT visibility rule still applies once unlocked.
         /// </summary>
         /// <param name="resultId">Result item or liquid ID, such as <c>mercscarf</c>.</param>
-        /// <param name="isUnlocked">Checked on every crafting list refresh; keep it cheap.</param>
+        /// <param name="isUnlocked">Checked on every crafting list refresh, keep it cheap.</param>
         public static void LockRecipe(string resultId, Func<bool> isUnlocked)
         {
             EditRecipe(resultId, recipe => RecipeRegistry.SetUnlockCondition(recipe, isUnlocked));
@@ -989,7 +1047,7 @@ namespace CUCoreLib.Helpers
         /// Converts a vanilla item definition to <see cref="CustomItemInfo"/> so CUCoreLib-only fields can be configured.
         /// </summary>
         /// <param name="info">The item definition to convert. May be <c>null</c>.</param>
-        /// <returns>The original definition when it is already custom; otherwise a shallow custom copy.</returns>
+        /// <returns>The original definition when it is already custom, otherwise a shallow custom copy.</returns>
         public static CustomItemInfo ToCustomItemInfo(ItemInfo info)
         {
             return ItemRegistry.ToCustomItemInfo(info);
@@ -1160,7 +1218,7 @@ namespace CUCoreLib.Helpers
         /// Gets the most recently triggered dialogue ID, or the selected raw text when <paramref name="id"/> is false.
         /// Direct text passed to <c>Talker.Talk(string)</c> has no ID and returns null when <paramref name="id"/> is true.
         /// </summary>
-        /// <param name="id">True to return the locale dialogue ID; false to return the selected text.</param>
+        /// <param name="id">True to return the locale dialogue ID, false to return the selected text.</param>
         /// <returns>The last dialogue value, or null before any dialogue has been triggered.</returns>
         public static string GetLastDialogue(bool id = true)
         {

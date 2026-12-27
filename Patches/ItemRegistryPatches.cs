@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using CUCoreLib.Data;
 using CUCoreLib.Helpers;
 using CUCoreLib.Registries;
@@ -29,6 +30,20 @@ namespace CUCoreLib.Patches
         private static readonly Dictionary<int, int> NextLightLookupFrameByInstance =
             new Dictionary<int, int>();
 
+        private static readonly HashSet<int> AnimatedInvButtonImageIds =
+            new HashSet<int>();
+
+        private sealed class LightItemCache
+        {
+            public bool ItemResolved;
+            public Item Item;
+            public bool BatteryResolved;
+            public BatteryItem Battery;
+        }
+
+        private static readonly ConditionalWeakTable<LightItem, LightItemCache> LightItemCaches =
+            new ConditionalWeakTable<LightItem, LightItemCache>();
+
         private static readonly HashSet<string> WarnedInvalidDecayConfigurations =
             new HashSet<string>();
 
@@ -38,6 +53,7 @@ namespace CUCoreLib.Patches
         internal static void ClearWorldState()
         {
             NextLightLookupFrameByInstance.Clear();
+            AnimatedInvButtonImageIds.Clear();
         }
 
         [ThreadStatic]
@@ -926,10 +942,17 @@ namespace CUCoreLib.Patches
                         __instance.waterFill.rectTransform.localScale = Vector3.one * iconScale;
                 }
 
-                if (animated) return;
+                if (animated)
+                {
+                    AnimatedInvButtonImageIds.Add(__instance.itemImg.GetInstanceID());
+                    return;
+                }
             }
-            var player = __instance.itemImg.GetComponent<AnimatedImage>();
-            if (player != null) Object.Destroy(player);
+            if (AnimatedInvButtonImageIds.Remove(__instance.itemImg.GetInstanceID()))
+            {
+                var player = __instance.itemImg.GetComponent<AnimatedImage>();
+                if (player != null) Object.Destroy(player);
+            }
         }
 
         [HarmonyPatch(typeof(LightItem), "Start")]
@@ -1004,11 +1027,23 @@ namespace CUCoreLib.Patches
         {
             if (__instance == null) return false;
 
-            var lightOwner = __instance.GetComponent<Item>();
+            var cache = LightItemCaches.GetOrCreateValue(__instance);
+            if (!cache.ItemResolved)
+            {
+                cache.Item = __instance.GetComponent<Item>();
+                cache.ItemResolved = true;
+            }
+
+            var lightOwner = cache.Item;
             if (ItemRegistry.TryGetCustomInfo(lightOwner, out var def) && ResolveLightProperties(lightOwner, def) != null)
             {
-                var battery = __instance.GetComponent<BatteryItem>();
-                if (battery != null) __instance.shouldEnable = battery.hasCharge;
+                if (!cache.BatteryResolved)
+                {
+                    cache.Battery = __instance.GetComponent<BatteryItem>();
+                    cache.BatteryResolved = true;
+                }
+
+                if (cache.Battery != null) __instance.shouldEnable = cache.Battery.hasCharge;
             }
 
             if (__instance.light == null)

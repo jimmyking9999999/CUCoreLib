@@ -36,7 +36,9 @@ namespace CUCoreLib.Networking
         private const string ClientMainTypeName = "Together.ClientMain";
         private const string LiteNetTransportTypeName = "Together.TransportLiteNetLib";
         private const string MainMenuTypeName = "Together.UIMainMenu";
+        private const string PluginTypeName = "Together.Plugin";
         private const string SavesystemPatchTypeName = "Together.SavesystemPatch";
+        private const string SharedSidecarFileName = "cucorelib.json";
         private const string ExtensionsTypeName = "Together.MyLiteNetLibExtensions";
         private const string MessageField = "msg";
         private const string ChannelField = "channel";
@@ -125,9 +127,10 @@ namespace CUCoreLib.Networking
         public static bool IsHost => GetNetBool("IsHost");
         public static bool IsConnected => GetNetBool("IsConnected");
 
-        internal static KrokMpSaveScope GetKrokMpSaveScope(bool afterSave, out string savePath)
+        internal static KrokMpSaveScope GetKrokMpSaveScope(bool afterSave, out string savePath, out string sharedPath)
         {
             savePath = null;
+            sharedPath = null;
             if (!IsKrokMpExpected()) return KrokMpSaveScope.NotActive;
 
             try
@@ -163,27 +166,52 @@ namespace CUCoreLib.Networking
                         return KrokMpSaveScope.Skip;
 
                     var usesSlotLayout = savesType.GetProperty("UsesSlotLayout", staticFlags)?.GetValue(null, null) is bool slotLayout && slotLayout;
-                    var contextRoot = (usesSlotLayout
-                        ? savesType.GetProperty("mpsavefolder", staticFlags)?.GetValue(null, null)
-                        : savesType.GetProperty("SessionSaveFolder", staticFlags)?.GetValue(null, null)
-                          ?? savesType.GetProperty("mpsavefolder", staticFlags)?.GetValue(null, null)) as string;
+                    var mpSaveFolder = savesType.GetProperty("mpsavefolder", staticFlags)?.GetValue(null, null) as string;
+                    var sessionFolder = savesType.GetProperty("SessionSaveFolder", staticFlags)?.GetValue(null, null) as string;
+                    var contextRoot = usesSlotLayout ? mpSaveFolder : sessionFolder ?? mpSaveFolder;
                     if (string.IsNullOrWhiteSpace(contextRoot))
                         return KrokMpSaveScope.Unsupported;
 
                     var normalizedFile = Path.GetFullPath(contextPath);
-                    var normalizedFileDir = (Path.GetDirectoryName(normalizedFile) ?? string.Empty)
-                        .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                    var normalizedContextRoot = Path.GetFullPath(contextRoot)
-                        .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    var normalizedFileDir = NormalizeDirectoryPath(Path.GetDirectoryName(normalizedFile) ?? string.Empty);
+                    var normalizedContextRoot = NormalizeDirectoryPath(contextRoot);
                     savePath = normalizedFile;
 
                     if (string.Equals(normalizedFileDir, normalizedContextRoot, StringComparison.OrdinalIgnoreCase))
                         return usesSlotLayout ? KrokMpSaveScope.SharedAndPlayer : KrokMpSaveScope.Shared;
 
-                    var contextRootPrefix = normalizedContextRoot + Path.DirectorySeparatorChar;
-                    return normalizedFileDir.StartsWith(contextRootPrefix, StringComparison.OrdinalIgnoreCase)
-                        ? KrokMpSaveScope.Player
-                        : KrokMpSaveScope.Unsupported;
+                    if (IsInsideDirectory(normalizedFileDir, normalizedContextRoot))
+                    {
+                        if (usesSlotLayout)
+                        {
+                            if (IsKrokMpDedicatedServer(netType, _krokAssembly) && !string.IsNullOrWhiteSpace(sessionFolder))
+                                sharedPath = Path.Combine(NormalizeDirectoryPath(sessionFolder), SharedSidecarFileName);
+                        }
+                        else
+                        {
+                            sharedPath = Path.Combine(normalizedContextRoot, SharedSidecarFileName);
+                        }
+
+                        return KrokMpSaveScope.Player;
+                    }
+
+                    // <v5.5
+                    if (!afterSave)
+                    {
+                        var legacyRoot = NormalizeDirectoryPath(Path.Combine(UnityEngine.Application.persistentDataPath, "mp_save"));
+                        if (string.Equals(normalizedFileDir, legacyRoot, StringComparison.OrdinalIgnoreCase))
+                            return KrokMpSaveScope.SharedAndPlayer;
+
+                        if (IsInsideDirectory(normalizedFileDir, legacyRoot))
+                        {
+                            var legacyShared = Path.Combine(legacyRoot, "save.sv");
+                            if (File.Exists(legacyShared))
+                                sharedPath = legacyShared;
+                            return KrokMpSaveScope.Player;
+                        }
+                    }
+
+                    return KrokMpSaveScope.Unsupported;
                 }
 
                 // pre-slot for <v1.1:<v5.5
@@ -192,17 +220,14 @@ namespace CUCoreLib.Networking
                 if (string.IsNullOrWhiteSpace(replacement) || string.IsNullOrWhiteSpace(root))
                     return KrokMpSaveScope.Unsupported;
 
-                var normalizedReplacement = Path.GetFullPath(replacement)
-                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                var normalizedRoot = Path.GetFullPath(root)
-                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                var normalizedReplacement = NormalizeDirectoryPath(replacement);
+                var normalizedRoot = NormalizeDirectoryPath(root);
                 savePath = Path.Combine(normalizedReplacement, "save.sv");
 
                 if (string.Equals(normalizedReplacement, normalizedRoot, StringComparison.OrdinalIgnoreCase))
                     return KrokMpSaveScope.Shared;
 
-                var rootPrefix = normalizedRoot + Path.DirectorySeparatorChar;
-                return normalizedReplacement.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase)
+                return IsInsideDirectory(normalizedReplacement, normalizedRoot)
                     ? KrokMpSaveScope.Player
                     : KrokMpSaveScope.Unsupported;
             }
@@ -211,6 +236,63 @@ namespace CUCoreLib.Networking
                 // CUCoreLibPlugin.Log?.LogWarning("CUCoreLib could not resolve the KrokMP save scope.\n" + ex);
                 return KrokMpSaveScope.Unsupported;
             }
+        }
+
+        internal static bool IsKrokMpLoadPending()
+        {
+            if (!IsKrokMpExpected()) return false;
+
+            try
+            {
+                var savesType = KrokMpAssembly?.GetType(SavesystemPatchTypeName, false);
+                var field = savesType?.GetField("PendingLoadMpSave",
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+                return field?.FieldType == typeof(bool) && field.GetValue(null) is bool pending && pending;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        internal static bool IsKrokMpInFileContext(bool afterSave)
+        {
+            if (!IsKrokMpExpected()) return false;
+
+            try
+            {
+                var savesType = KrokMpAssembly?.GetType(SavesystemPatchTypeName, false);
+                var field = savesType?.GetField(afterSave ? "ContextWritingFile" : "ContextLoadingFile",
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+                return field != null && !string.IsNullOrWhiteSpace(field.GetValue(null) as string);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool IsKrokMpDedicatedServer(Type netType, Assembly assembly)
+        {
+            var prop = netType?.GetProperty("IsDedicatedServer", BindingFlags.Public | BindingFlags.Static);
+            if (prop?.PropertyType == typeof(bool) && GetStaticBool(prop))
+                return true;
+
+            var field = assembly?.GetType(PluginTypeName, false)
+                ?.GetField("cmd_start__is_dedicated_server",
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+            return field?.FieldType == typeof(bool) && field.GetValue(null) is bool flag && flag;
+        }
+
+        private static string NormalizeDirectoryPath(string path)
+        {
+            return Path.GetFullPath(path)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+
+        private static bool IsInsideDirectory(string dir, string root)
+        {
+            return dir.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
         }
 
         public static bool TryConfigureLocalIdentity(string username, string address)

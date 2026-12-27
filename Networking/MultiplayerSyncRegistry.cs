@@ -40,6 +40,7 @@ namespace CUCoreLib.Networking
         private static bool _snapshotAppliedSinceTransport;
 
         [ThreadStatic] private static string _snapshotLanguage;
+        [ThreadStatic] internal static bool IsApplyingSnapshot;
 
         public static void RegisterModule(string key, Func<JObject> capture, Action<JObject> apply = null)
         {
@@ -104,20 +105,29 @@ namespace CUCoreLib.Networking
 
             var modules = snapshot[SnapshotModuleKey] as JObject ?? snapshot;
 
-            foreach (var property in modules.Properties().OrderBy(property =>
-                         property.Name == "locale" ? -1 : property.Name == "lootpools" ? 1 : 0))
+            var wasApplyingSnapshot = IsApplyingSnapshot;
+            IsApplyingSnapshot = true;
+            try
             {
-                if (!ApplyModules.TryGetValue(property.Name, out var apply)) continue;
+                foreach (var property in modules.Properties().OrderBy(property =>
+                             property.Name == "locale" ? -1 : property.Name == "lootpools" ? 1 : 0))
+                {
+                    if (!ApplyModules.TryGetValue(property.Name, out var apply)) continue;
 
-                try
-                {
-                    apply(property.Value as JObject);
+                    try
+                    {
+                        apply(property.Value as JObject);
+                    }
+                    catch (Exception ex)
+                    {
+                        CUCoreLibPlugin.Log?.LogWarning("CUCoreLib multiplayer snapshot apply failed for module '" +
+                                                        property.Name + "'.\n" + ex);
+                    }
                 }
-                catch (Exception ex)
-                {
-                    CUCoreLibPlugin.Log?.LogWarning("CUCoreLib multiplayer snapshot apply failed for module '" +
-                                                    property.Name + "'.\n" + ex);
-                }
+            }
+            finally
+            {
+                IsApplyingSnapshot = wasApplyingSnapshot;
             }
 
             if (CUCoreUtils.IsInWorld())

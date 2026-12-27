@@ -28,7 +28,7 @@ namespace CUCoreLib.Registries
         private static readonly HashSet<string> SnapshotOnlyIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         private static readonly RegistrationOwnershipIndex<string> LiquidOwners =
-            new RegistrationOwnershipIndex<string>(StringComparer.OrdinalIgnoreCase);
+            new RegistrationOwnershipIndex<string>(StringComparer.OrdinalIgnoreCase, "liquid");
 
         private static readonly AsyncLocal<HealthUseMode> CurrentHealthUseMode = new AsyncLocal<HealthUseMode>();
 

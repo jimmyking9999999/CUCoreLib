@@ -46,6 +46,9 @@ namespace CUCoreLib.Registries
         private static readonly Dictionary<ushort, TileBase> ReservedTiles =
             new Dictionary<ushort, TileBase>();
 
+        private static readonly Dictionary<ushort, BlockInfo> CachedBlockInfos =
+            new Dictionary<ushort, BlockInfo>();
+
         private static readonly FieldInfo WorldBlocksField =
             AccessTools.Field(typeof(WorldGeneration), "worldBlocks");
 
@@ -155,6 +158,7 @@ namespace CUCoreLib.Registries
 
             RegisteredDefinitions.Add(tileIndex, definition);
             RegisteredDefinitionIds[definition.ID] = tileIndex;
+            CachedBlockInfos.Remove(tileIndex);
             DefinitionOwners.Assign(tileIndex, ContentReloadSession.ResolveAmbientOwnerId());
             RegisteredTiles.Add(tileIndex, CreateTile(definition));
 
@@ -637,6 +641,7 @@ namespace CUCoreLib.Registries
             DefinitionOwners.Remove(tileIndex);
             RegisteredTiles.Remove(tileIndex);
             ResolvedHitSounds.Remove(tileIndex);
+            CachedBlockInfos.Remove(tileIndex);
             if (definition != null && !string.IsNullOrWhiteSpace(definition.ID))
                 RegisteredDefinitionIds.Remove(definition.ID);
 
@@ -661,9 +666,16 @@ namespace CUCoreLib.Registries
                     world.tiles[i] = GetReservedTile((ushort)i);
         }
 
+        internal static void ClearBlockInfoCache()
+        {
+            CachedBlockInfos.Clear();
+        }
+
         internal static BlockInfo CreateBlockInfo(ushort tileIndex, CustomTileDefinition definition)
         {
-            return new BlockInfo
+            if (CachedBlockInfos.TryGetValue(tileIndex, out var cached)) return cached;
+
+            var info = new BlockInfo
             {
                 name = Locale.GetOther(definition.ID),
                 health = definition.Health,
@@ -675,6 +687,8 @@ namespace CUCoreLib.Registries
                 toxicity = definition.Toxicity,
                 slippery = definition.Slippery
             };
+            CachedBlockInfos[tileIndex] = info;
+            return info;
         }
 
         private static TileBase CreateTile(CustomTileDefinition definition)

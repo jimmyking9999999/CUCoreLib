@@ -10,6 +10,7 @@ using BepInEx.Bootstrap;
 using CUCoreLib.ContentReload;
 using CUCoreLib.Helpers;
 using CUCoreLib.Networking;
+using CUCoreLib.Registries.Infrastructure;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -32,6 +33,9 @@ namespace CUCoreLib.Registries
 
         private static readonly Dictionary<string, RegisteredStructureDefinition> RegisteredDefinitions =
             new Dictionary<string, RegisteredStructureDefinition>(StringComparer.OrdinalIgnoreCase);
+
+        private static readonly RegistrationOwnershipIndex<string> DefinitionOwners =
+            new RegistrationOwnershipIndex<string>(StringComparer.OrdinalIgnoreCase, "structure");
 
         private static readonly Dictionary<char, int> GlobalBlockMap = new Dictionary<char, int>
         {
@@ -105,6 +109,7 @@ namespace CUCoreLib.Registries
                 if (definition == null) return false;
 
                 RegisteredDefinitions[definition.ID] = definition;
+                DefinitionOwners.Assign(definition.ID, ContentReloadSession.ResolveAmbientOwnerId());
                 return true;
             }
             catch (Exception ex)

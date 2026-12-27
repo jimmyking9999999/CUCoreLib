@@ -31,7 +31,7 @@ namespace CUCoreLib.Registries
             new Dictionary<byte, string>();
 
         private static readonly RegistrationOwnershipIndex<string> TileOwners =
-            new RegistrationOwnershipIndex<string>(StringComparer.OrdinalIgnoreCase);
+            new RegistrationOwnershipIndex<string>(StringComparer.OrdinalIgnoreCase, "liquid tile");
 
         private static readonly HashSet<string> WarnedUnknownLiquidIds =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -39,8 +39,10 @@ namespace CUCoreLib.Registries
         private static readonly Dictionary<int, LiquidTileTouchState> BodyTouchStates =
             new Dictionary<int, LiquidTileTouchState>();
 
-        private static readonly FieldInfo LiquidParticlesField =
-            AccessTools.Field(typeof(FluidManager), "liquidParticles");
+        internal static bool HasCustomTiles => TileIdToWorldByte.Count > 0;
+
+        private static readonly AccessTools.FieldRef<FluidManager, List<ParticleSystem>> LiquidParticlesRef =
+            AccessTools.FieldRefAccess<FluidManager, List<ParticleSystem>>("liquidParticles");
 
         private static readonly Dictionary<ParticleSystemRenderer, Material> OwnedVisualMaterials =
             new Dictionary<ParticleSystemRenderer, Material>();
@@ -289,7 +291,8 @@ namespace CUCoreLib.Registries
 
         public static void ApplyBodyTouch(Body body, float deltaTime)
         {
-            if (body == null || WorldGeneration.world == null || FluidManager.main == null) return;
+            if (body == null || (!HasCustomTiles && BodyTouchStates.Count == 0)) return;
+            if (WorldGeneration.world == null || FluidManager.main == null) return;
             if (body.limbs == null || body.limbs.Length == 0 || body.limbs[0] == null) return;
 
             var pos = WorldGeneration.world.WorldToBlockPos(body.limbs[0].transform.position);
@@ -349,7 +352,7 @@ namespace CUCoreLib.Registries
             if (manager == null) return;
 
             EnsureLiquidColorsCapacity(manager);
-            var particles = LiquidParticlesField?.GetValue(manager) as List<ParticleSystem>;
+            var particles = LiquidParticlesRef(manager);
             if (particles == null) return;
 
             if (_visualManager != manager)
@@ -399,7 +402,7 @@ namespace CUCoreLib.Registries
             if (manager == null) return false;
             EnsureVisualCapacity(manager);
 
-            var particles = LiquidParticlesField?.GetValue(manager) as List<ParticleSystem>;
+            var particles = LiquidParticlesRef(manager);
             if (particles == null || particles.Count == 0) return false;
 
             var range = manager.SimulationRange();

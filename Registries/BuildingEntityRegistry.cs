@@ -27,7 +27,7 @@ namespace CUCoreLib.Registries
             new Dictionary<string, GameObject>(StringComparer.OrdinalIgnoreCase);
 
         private static readonly RegistrationOwnershipIndex<string> DefinitionOwners =
-            new RegistrationOwnershipIndex<string>(StringComparer.OrdinalIgnoreCase);
+            new RegistrationOwnershipIndex<string>(StringComparer.OrdinalIgnoreCase, "building");
 
         private static readonly HashSet<CustomBuildingRuntime> ActiveRuntimes =
             new HashSet<CustomBuildingRuntime>();

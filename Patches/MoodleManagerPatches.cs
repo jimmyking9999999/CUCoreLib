@@ -36,8 +36,9 @@ namespace CUCoreLib.Patches
             var body = PlayerCamera.main != null ? PlayerCamera.main.body : null;
             if (__instance == null || body == null) return;
 
+            MoodleRegistry.BeginMoodleRefresh();
             MoodleRegistry.AddQueuedMoodles(__instance, true);
-            MoodleRegistry.AddBodyMoodles(__instance, body, true);
+            MoodleRegistry.AddBodyMoodlesAndBufferSide(__instance, body);
 
             var limbs = body.limbs;
             if (limbs == null) return;
@@ -46,7 +47,7 @@ namespace CUCoreLib.Patches
             {
                 if (limb == null) continue;
 
-                MoodleRegistry.AddLimbMoodles(__instance, limb, true);
+                MoodleRegistry.AddLimbMoodlesAndBufferSide(__instance, limb);
             }
         }
 
@@ -75,17 +76,7 @@ namespace CUCoreLib.Patches
             if (manager == null || body == null) return;
 
             MoodleRegistry.AddQueuedMoodles(manager, false);
-            MoodleRegistry.AddBodyMoodles(manager, body, false);
-
-            var limbs = body.limbs;
-            if (limbs == null) return;
-
-            foreach (var limb in limbs)
-            {
-                if (limb == null) continue;
-
-                MoodleRegistry.AddLimbMoodles(manager, limb, false);
-            }
+            MoodleRegistry.FlushDeferredSideMoodles(manager);
         }
 
         [HarmonyPatch(typeof(Moodle), "Start")]
