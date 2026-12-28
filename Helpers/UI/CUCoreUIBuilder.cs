@@ -47,6 +47,7 @@ namespace CUCoreLib.Helpers
 
             var screen = new CUCoreUIScreen(document, root, owner ?? root, host);
             var ctx = new Context { Screen = screen, ModAssembly = host?.GetType().Assembly };
+            CUCoreUI.RegisterLocales(document, CUCoreUI.ResolveOwnerId(host));
 
             try
             {
@@ -156,7 +157,8 @@ namespace CUCoreLib.Helpers
             if (parentHasLayout) AddLayoutElement(go, el);
             if (el.clip && el.type != "scroll") go.AddComponent<RectMask2D>();
 
-            var needsHitArea = !string.IsNullOrEmpty(el.tooltip?.title) || !string.IsNullOrEmpty(el.drag);
+            var hasTooltip = !string.IsNullOrEmpty(el.tooltip?.title) || !string.IsNullOrEmpty(el.tooltip?.titleLocaleKey);
+            var needsHitArea = hasTooltip || !string.IsNullOrEmpty(el.drag);
             if (needsHitArea && raycastGraphic == null)
             {
                 // invis quad workaround, guh
@@ -165,12 +167,14 @@ namespace CUCoreLib.Helpers
                 raycastGraphic = hit;
             }
 
-            if (!string.IsNullOrEmpty(el.tooltip?.title))
+            if (hasTooltip)
             {
                 var tip = go.AddComponent<UITooltip>();
                 tip.skipLocale = true;
-                tip.tipName = el.tooltip.title;
-                tip.tipDesc = el.tooltip.desc ?? "";
+                tip.localeName = el.tooltip.titleLocaleKey ?? "";
+                tip.localeDesc = el.tooltip.descLocaleKey ?? "";
+                tip.tipName = LocalizedText(el.tooltip.titleLocaleKey, el.tooltip.title ?? "");
+                tip.tipDesc = LocalizedText(el.tooltip.descLocaleKey, el.tooltip.desc ?? "");
             }
 
             if (!string.IsNullOrEmpty(el.drag)) go.AddComponent<CUCoreUIDragHandle>();
@@ -292,15 +296,20 @@ namespace CUCoreLib.Helpers
 
         private static string LocalizedText(CUCoreUIElement el)
         {
-            if (string.IsNullOrEmpty(el.localeKey)) return el.text;
+            return LocalizedText(el.localeKey, el.text);
+        }
+
+        private static string LocalizedText(string key, string fallback)
+        {
+            if (string.IsNullOrEmpty(key)) return fallback;
             try
             {
-                var localized = Locale.GetOther(el.localeKey);
-                return string.IsNullOrEmpty(localized) ? el.text : localized;
+                var localized = Locale.GetOther(key);
+                return string.IsNullOrEmpty(localized) ? fallback : localized;
             }
             catch (Exception)
             {
-                return el.text;
+                return fallback;
             }
         }
 

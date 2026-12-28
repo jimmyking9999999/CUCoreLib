@@ -10,18 +10,24 @@ I figured that this would be nice to have, as to easily take a look at everythin
 # v1.2.1 (Nightly)
 
 ### New Stuff!
+- Added `DroneManager.Drone(index, playing, volume)` for overriding dynamic audio drones controlled by `MusicManager.Update()` (Thanks, @ARoese!). See https://cucorelib.jimmyking.dev/docs/drones/
 - Added basic i18n for CUCoreLib itself. PRs are welcome! (https://github.com/jimmyking9999999/CUCoreLib/tree/main/Lang)
+- On a related note, added Simplified Chinese (`zh-CN`) localization (Thanks, @dodo23333!)
 - Expanded the `GunProperties` registry
 - Casualties Unknown v1.1 support!
 - Reset button for custom mod setting tab now only reset said tab, instead of all settings
 
 ### Changes
 - Removed `debugwatch`
+- Saved custom buildings are now restored right after `WorldGeneration.FinishWorldGeneration` completes (matching both world instance and layer) instead of being deferred a frame
 
 ### Fixes
 - Some more MP integration/compatibility
+- Multiplayer compatibility is neverending...
+- Amputated limbs no longer destroy custom wearable objects upon amputation
+- Fixed animated `BuildingEntity` sprites not working
 - Main menu polling adjustments (`AwaitMainMenu`, sprite preloading)
-- Smaller per-frame allocation fixes (inventory icons, body animations, status sync, wait loops)
+- Optimizations (many!)
 - Saves with run settings the game no longer has (e.g. across mods) no longer ask the user to make a bug request ;p
 - Recipe stats (i.e. INT req, from blueprints) (`savedRecipeData`) is now matched by recipe key instead of list index. Meaning it persists across removing mods or mod/version updates
 

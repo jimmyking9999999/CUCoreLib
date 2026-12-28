@@ -60,6 +60,8 @@ namespace CUCoreLib.Data
     {
         public string title = "";
         public string desc = "";
+        public string titleLocaleKey = "";
+        public string descLocaleKey = "";
     }
 
     [Serializable]

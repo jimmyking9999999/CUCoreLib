@@ -4,8 +4,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using BepInEx;
+using BepInEx.Bootstrap;
 using CUCoreLib.ContentReload;
 using CUCoreLib.Data;
+using CUCoreLib.Registries;
 using Newtonsoft.Json;
 using TMPro;
 using UnityEngine;
@@ -44,6 +46,13 @@ namespace CUCoreLib.Helpers
 
         public static CUCoreUIDocument Parse(string json)
         {
+            var document = ParseDocument(json);
+            if (document != null) RegisterLocales(document, ResolveOwnerId(null));
+            return document;
+        }
+
+        private static CUCoreUIDocument ParseDocument(string json)
+        {
             if (string.IsNullOrWhiteSpace(json)) return null;
             try
             {
@@ -63,6 +72,146 @@ namespace CUCoreLib.Helpers
                 CUCoreLibPlugin.Log.LogWarning($"CUCoreUI Could not parse layout JSON: {ex.Message}");
                 return null;
             }
+        }
+
+        internal static void RegisterPluginLayoutLocales(string ownerId = null)
+        {
+            foreach (var pluginInfo in Chainloader.PluginInfos.Values)
+            {
+                var guid = pluginInfo?.Metadata?.GUID;
+                if (string.IsNullOrWhiteSpace(guid)) continue;
+                if (!string.IsNullOrWhiteSpace(ownerId) &&
+                    !string.Equals(guid, ownerId, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var assembly = pluginInfo.Instance?.GetType().Assembly;
+                if (assembly != null && assembly != typeof(CUCoreLibPlugin).Assembly)
+                    RegisterAssemblyLayoutLocales(assembly, guid);
+
+                if (!string.IsNullOrWhiteSpace(pluginInfo.Location))
+                    RegisterFolderLayoutLocales(Path.GetDirectoryName(pluginInfo.Location), guid);
+            }
+        }
+
+        internal static void RegisterLocales(CUCoreUIDocument document, string ownerId = null)
+        {
+            if (document?.elements == null) return;
+            using (string.IsNullOrWhiteSpace(ownerId) ? null : LocaleRegistry.BeginOwnerRegistration(ownerId))
+                RegisterElementLocales(document.elements);
+        }
+
+        internal static string ResolveOwnerId(object host)
+        {
+            var ambient = ContentReloadSession.ResolveAmbientOwnerId();
+            if (!string.IsNullOrWhiteSpace(ambient)) return ambient;
+
+            var assembly = host?.GetType().Assembly;
+            if (assembly == null || assembly == typeof(CUCoreLibPlugin).Assembly) return null;
+
+            try
+            {
+                var location = assembly.Location;
+                if (string.IsNullOrWhiteSpace(location)) return null;
+                foreach (var pluginInfo in Chainloader.PluginInfos.Values)
+                    if (pluginInfo?.Metadata != null &&
+                        string.Equals(pluginInfo.Location, location, StringComparison.OrdinalIgnoreCase))
+                        return pluginInfo.Metadata.GUID;
+            }
+            catch
+            {
+                // ignored
+            }
+
+            return null;
+        }
+
+        private static void RegisterAssemblyLayoutLocales(Assembly assembly, string ownerId)
+        {
+            string[] names;
+            try
+            {
+                names = assembly.GetManifestResourceNames();
+            }
+            catch (Exception)
+            {
+                return;
+            }
+
+            foreach (var name in names)
+            {
+                if (!name.EndsWith(".cclui.json", StringComparison.OrdinalIgnoreCase)) continue;
+                try
+                {
+                    using (var stream = assembly.GetManifestResourceStream(name))
+                    {
+                        if (stream == null) continue;
+                        using (var reader = new StreamReader(stream))
+                            RegisterLocales(ParseDocument(reader.ReadToEnd()), ownerId);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    CUCoreLibPlugin.Log.LogWarning($"CUCoreUI could not scan embedded layout '{name}' for locales: {ex.Message}");
+                }
+            }
+        }
+
+        private static void RegisterFolderLayoutLocales(string directory, string ownerId)
+        {
+            if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) return;
+            try
+            {
+                var isPluginRoot = string.Equals(
+                    Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                    Path.GetFullPath(Paths.PluginPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                    StringComparison.OrdinalIgnoreCase);
+                var searchOption = isPluginRoot ? SearchOption.TopDirectoryOnly : SearchOption.AllDirectories;
+
+                foreach (var file in Directory.EnumerateFiles(directory, "*.cclui.json", searchOption))
+                {
+                    try
+                    {
+                        RegisterLocales(ParseDocument(File.ReadAllText(file)), ownerId);
+                    }
+                    catch (Exception ex)
+                    {
+                        CUCoreLibPlugin.Log.LogWarning($"CUCoreUI could not scan layout '{file}' for locales: {ex.Message}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                CUCoreLibPlugin.Log.LogWarning($"CUCoreUI could not scan '{directory}' for layout locales: {ex.Message}");
+            }
+        }
+
+        private static void RegisterElementLocales(List<CUCoreUIElement> elements)
+        {
+            if (elements == null) return;
+            foreach (var el in elements)
+            {
+                if (el == null) continue;
+                RegisterLocaleIfMissing(el.localeKey, el.text);
+                if (el.tooltip != null)
+                {
+                    RegisterLocaleIfMissing(el.tooltip.titleLocaleKey, el.tooltip.title);
+                    RegisterLocaleIfMissing(el.tooltip.descLocaleKey, el.tooltip.desc);
+                }
+
+                RegisterElementLocales(el.children);
+            }
+        }
+
+        private static void RegisterLocaleIfMissing(string key, string fallback)
+        {
+            if (string.IsNullOrWhiteSpace(key)) return;
+            var normalizedKey = key.Trim();
+            if (LocaleRegistry.CustomLocales.TryGetValue((int)LocaleRegistry.LocaleCategory.Other, out var other) &&
+                other.TryGetValue(normalizedKey, out var existing) &&
+                !string.IsNullOrWhiteSpace(existing))
+                return;
+
+            LocaleRegistry.Register(LocaleRegistry.LocaleCategory.Other, normalizedKey, fallback);
         }
 
         /// <summary>

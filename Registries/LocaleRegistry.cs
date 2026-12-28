@@ -207,6 +207,7 @@ namespace CUCoreLib.Registries
         public static string WriteLocaleFile(string path = null, string ownerId = null)
         {
             var normalizedOwnerId = string.IsNullOrWhiteSpace(ownerId) ? null : ownerId.Trim();
+            CUCoreUI.RegisterPluginLayoutLocales(normalizedOwnerId);
             if (normalizedOwnerId != null && CaptureOwnerEntries(normalizedOwnerId).Count == 0)
             {
                 CUCoreLibPlugin.Log.LogWarning(
