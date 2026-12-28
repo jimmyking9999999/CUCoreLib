@@ -3,6 +3,7 @@ using CUCoreLib.Data;
 using CUCoreLib.Helpers;
 using CUCoreLib.Networking;
 using CUCoreLib.Registries;
+using CUCoreLib.Saving;
 using HarmonyLib;
 
 namespace CUCoreLib.Patches
@@ -37,6 +38,7 @@ namespace CUCoreLib.Patches
         [HarmonyPrefix]
         private static void ClearCUCoreLibWorldState()
         {
+            BuiltInBuildingEntitySaveProvider.ClearPendingRestore();
             BuildingEntityRegistry.ClearWorldInstances();
             LiquidTileRegistry.ClearWorldState();
             ItemRegistryPatches.ClearWorldState();
@@ -85,6 +87,25 @@ namespace CUCoreLib.Patches
             }
 
             DropPoolRegistry.ScatterWorldSpawns(__instance);
+        }
+
+        [HarmonyPatch(typeof(WorldGeneration), "FinishWorldGeneration")]
+        [HarmonyPostfix]
+        private static void RestoreSavedBuildingsAfterGeneration(WorldGeneration __instance, ref IEnumerator __result)
+        {
+            if (__result == null)
+            {
+                BuiltInBuildingEntitySaveProvider.ApplyPendingRestore(__instance);
+                return;
+            }
+
+            __result = RunThenRestoreBuildings(__result, __instance);
+        }
+
+        private static IEnumerator RunThenRestoreBuildings(IEnumerator inner, WorldGeneration world)
+        {
+            while (inner.MoveNext()) yield return inner.Current;
+            BuiltInBuildingEntitySaveProvider.ApplyPendingRestore(world);
         }
     }
 }

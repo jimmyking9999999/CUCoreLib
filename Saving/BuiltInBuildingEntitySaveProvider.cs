@@ -1,3 +1,4 @@
+using System;
 using CUCoreLib.Helpers;
 using CUCoreLib.Registries;
 using Newtonsoft.Json.Linq;
@@ -7,6 +8,22 @@ namespace CUCoreLib.Saving
 {
     internal sealed class BuiltInBuildingEntitySaveProvider : IWorldSaveProvider
     {
+        private sealed class PendingRestore
+        {
+            public readonly WorldGeneration World;
+            public readonly int? Layer;
+            public readonly JArray Buildings;
+
+            public PendingRestore(WorldGeneration world, int? layer, JArray buildings)
+            {
+                World = world;
+                Layer = layer;
+                Buildings = buildings;
+            }
+        }
+
+        private static PendingRestore _pendingRestore;
+
         public int GetVersion()
         {
             return 2;
@@ -40,22 +57,36 @@ namespace CUCoreLib.Saving
 
         public void Restore(WorldSaveContext context, JToken payload, int version, SaveRestoreContext contextForRestore)
         {
-            // Version 1 payloads are the bare buildings array, with no layer tag around them.
             var buildings = payload is JObject root ? root["buildings"] as JArray : payload as JArray;
             var layer = (payload as JObject)?.Value<int?>("layer");
-            if (buildings == null) return;
-
-            contextForRestore.Defer(() =>
+            if (buildings == null)
             {
-                // Deferred actions run a frame after the load, by then a layer transition may already have
-                // generated a different world. Payloads that carry no layer restore as they did before.
-                if (layer.HasValue && layer != WorldGeneration.world?.biomeDepth) return;
+                _pendingRestore = null;
+                return;
+            }
 
+            _pendingRestore = new PendingRestore(context.World ?? WorldGeneration.world, layer, buildings);
+        }
+
+        internal static void ClearPendingRestore()
+        {
+            _pendingRestore = null;
+        }
+
+        internal static void ApplyPendingRestore(WorldGeneration world)
+        {
+            var pending = _pendingRestore;
+            _pendingRestore = null;
+            if (pending == null || world == null || pending.World != world) return;
+            if (pending.Layer.HasValue && pending.Layer != world.biomeDepth) return;
+
+            try
+            {
                 foreach (var runtime in BuildingEntityRegistry.GetActiveRuntimes())
                     if (runtime != null)
-                        Object.Destroy(runtime.gameObject);
+                        runtime.DestroyForWorldClear();
 
-                foreach (var token in buildings)
+                foreach (var token in pending.Buildings)
                 {
                     var id = (string)token["id"];
                     if (!BuildingEntityRegistry.TryGetDefinition(id, out _))
@@ -73,10 +104,14 @@ namespace CUCoreLib.Saving
                     instance.transform.localScale = ReadVector3(token["scale"], instance.transform.localScale);
                     if (!instance.TryGetComponent(out BuildingEntity building)) continue;
                     building.SetHealth((float?)token["health"] ?? building.GetHealth());
-                    BuildingEntityRegistry.RestoreSeating(instance, context.World,
+                    BuildingEntityRegistry.RestoreSeating(instance, world,
                         ReadVector2Int(token["blockPlacedOn"]));
                 }
-            });
+            }
+            catch (Exception ex)
+            {
+                CUCoreLibPlugin.Log?.LogWarning("CUCoreLib Save: Failed to restore custom buildings.\n" + ex);
+            }
         }
 
         private static JObject Vector2Token(Vector2 value)
